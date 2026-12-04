@@ -2,8 +2,8 @@
 
 查保密 · 脱敏 · 工匠作答，原文不出本机。面向制造业一线工人、班组长、工匠和企业管理员的工匠智能体货架（Web 版，J1–J5）。移动端 MVP 仍在 AIshalong 的 `/jianglian/`。
 
-- 线上地址：https://jianglian.app.tokenone.work
-- 镜像：`ghcr.io/bjwlxyzhuzhu/aimart-jianglian:latest`（推送 main 后由 GitHub Actions 自动构建）
+- 线上地址：https://aimart.app.tokenone.work/jianglian/
+- 部署：随 aimart 主镜像 `ghcr.io/bjwlxyzhuzhu/aimart:latest` 一起发布，由主站挂到子路径；也可在本目录 `node server.js` 单独运行
 
 ## 页面
 
@@ -60,12 +60,11 @@ npm test
 
 `skills.json` 用户提交的 Skill · `approvals.json` 工单 · `quiz.json` 题库 · `reviews.json` 点评 · `audio/` 点评语音 · `crafts.json` 工匠档案 · `jl-config.json` 驾驶舱（演示开关、影响力权重）· 以及通用的 `agents.json`、`rules.json`、`stats.json`、`config.json`。
 
-## Portainer 部署
+## 部署
 
-1. 首次部署前在 GitHub → Packages → aimart-jianglian → Package settings 把镜像设为 Public（或在 Portainer 里配置 ghcr.io 登录）。
-2. Portainer → Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，填 `ADMIN_PASSWORD`、`LLM_*`。
-3. 宿主机端口 8093，数据卷 `/opt/jianglian:/data`。反向代理把 `jianglian.app.tokenone.work` 指到 8093。
-4. 更新：推送 main → 等 Actions 构建完成 → Portainer 里对 Stack 点 “Pull and redeploy”。
+本平台不再单独发镜像，随根目录的 aimart 主镜像一起部署，挂在 `https://aimart.app.tokenone.work/jianglian/`（管理端 `/jianglian/admin`）。
+数据在 aimart 容器的 `/data/jianglian`（宿主机即 `/opt/aibank/jianglian`）。`ADMIN_PASSWORD`、`LLM_*` 用 aimart Stack 的环境变量；不设密码时首次启动生成 `/data/jianglian/admin-initial-password.txt`。
+更新：推送 main → 等 Actions 构建 aimart 镜像 → Portainer 里对 aimart Stack 点 “Pull and redeploy”。
 
 ## 目录
 

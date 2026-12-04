@@ -25,8 +25,8 @@
 
   /* ---------- 路由 ---------- */
   async function boot() {
-    try { AGENTS = (await api("/api/agents")).agents; } catch (e) { AGENTS = []; }
-    try { CONTENT = await api("/api/content"); } catch (e) { CONTENT = {}; }
+    try { AGENTS = (await api("api/agents")).agents; } catch (e) { AGENTS = []; }
+    try { CONTENT = await api("api/content"); } catch (e) { CONTENT = {}; }
     window.addEventListener("hashchange", route);
     route();
   }

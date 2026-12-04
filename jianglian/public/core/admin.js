@@ -14,7 +14,7 @@
 
   async function boot() {
     let me = { admin: false };
-    try { me = await api("/api/admin/me"); } catch (e) { /* 离线 */ }
+    try { me = await api("api/admin/me"); } catch (e) { /* 离线 */ }
     if (!me.admin) return login();
     shell();
   }
@@ -24,10 +24,10 @@
       <p class="muted small">输入管理员密码。未设置环境变量 ADMIN_PASSWORD 时，首次启动会在数据目录生成 admin-initial-password.txt。</p>
       <label class="field"><span>密码</span><input class="input" type="password" name="pw" autocomplete="current-password" required></label>
       <p class="small" id="lerr" style="color:var(--red)" hidden></p>
-      <button class="btn pri lg block">登录</button><a class="small" href="/">返回首页</a></form></div>`;
+      <button class="btn pri lg block">登录</button><a class="small" href="./">返回首页</a></form></div>`;
     $("#lf").addEventListener("submit", async e => {
       e.preventDefault(); const err = $("#lerr");
-      try { await api("/api/admin/login", { body: { password: e.target.pw.value } }); shell(); }
+      try { await api("api/admin/login", { body: { password: e.target.pw.value } }); shell(); }
       catch (x) { err.hidden = false; err.textContent = x.message; }
     });
   }
@@ -35,10 +35,10 @@
   function shell() {
     root.innerHTML = `<div class="adm"><nav class="adm-side"><div class="logo">${esc(BRAND)}<span class="badge brand">管理</span></div>
       ${TABS.map(t => `<button data-tab="${t.id}">${esc(t.name)}</button>`).join("")}
-      <div style="flex:1"></div><a class="btn ghost sm" href="/">返回前台</a><button class="btn ghost sm" id="logout" style="margin-top:6px">退出登录</button></nav>
+      <div style="flex:1"></div><a class="btn ghost sm" href="./">返回前台</a><button class="btn ghost sm" id="logout" style="margin-top:6px">退出登录</button></nav>
       <main class="adm-main" id="pane"></main></div>`;
     $$("[data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
-    $("#logout").addEventListener("click", async () => { await api("/api/admin/logout", { body: {} }); location.reload(); });
+    $("#logout").addEventListener("click", async () => { await api("api/admin/logout", { body: {} }); location.reload(); });
     go((location.hash || "").slice(1) || "overview");
   }
   async function go(id) {
@@ -52,7 +52,7 @@
 
   /* ---------- 概览 ---------- */
   async function overview(p) {
-    const [s, h, ag] = await Promise.all([api("/api/admin/stats"), api("/api/health"), api("/api/admin/agents")]);
+    const [s, h, ag] = await Promise.all([api("api/admin/stats"), api("api/health"), api("api/admin/agents")]);
     const names = Object.fromEntries(ag.agents.map(a => [a.id, a.name]));
     const max = Math.max(1, ...s.days.map(d => d.calls));
     p.innerHTML = `<h1>使用概览</h1>
@@ -64,12 +64,12 @@
       ${Object.entries(s.agents).sort((a, b) => b[1].calls - a[1].calls).map(([id, a]) => `<tr><td>${esc(names[id] || id)}</td><td class="num">${a.calls}</td><td class="num">${a.calls ? Math.round(a.ms / a.calls) : 0} ms</td><td class="num">${a.demo}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">暂无</td></tr>`}
       </tbody></table></div></section>
       <div><button class="btn danger sm" id="sreset">清空统计</button></div>`;
-    $("#sreset").addEventListener("click", async () => { if (await modal("<h3>清空统计？</h3><p>所有计数归零，无法恢复。</p>", { okText: "清空" })) { await api("/api/admin/stats/reset", { body: {} }); toast("已清空"); overview(p); } });
+    $("#sreset").addEventListener("click", async () => { if (await modal("<h3>清空统计？</h3><p>所有计数归零，无法恢复。</p>", { okText: "清空" })) { await api("api/admin/stats/reset", { body: {} }); toast("已清空"); overview(p); } });
   }
 
   /* ---------- 模型配置 ---------- */
   async function llmTab(p) {
-    const c = await api("/api/admin/config");
+    const c = await api("api/admin/config");
     p.innerHTML = `<h1>模型配置</h1>
       <div class="notice">环境变量 LLM_PROVIDER / LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 是默认值；这里保存的设置会覆盖它们，存放在数据目录 config.json。Key 只显示后 4 位。</div>
       <form class="card card-b" id="cf" style="display:grid;gap:14px;max-width:640px">
@@ -81,14 +81,14 @@
         <p class="small" id="cmsg"></p></form>`;
     const f = $("#cf");
     f.provider.addEventListener("change", () => { const v = c.providers[f.provider.value]; if (v && v.baseUrl) { f.baseUrl.value = v.baseUrl; if (v.model) f.model.value = v.model; } });
-    f.addEventListener("submit", async e => { e.preventDefault(); await api("/api/admin/config", { method: "PUT", body: { provider: f.provider.value, baseUrl: f.baseUrl.value, model: f.model.value, apiKey: f.apiKey.value } }); toast("已保存"); llmTab(p); });
-    $("#ct").addEventListener("click", async () => { const m = $("#cmsg"); m.textContent = "测试中…"; try { const r = await api("/api/admin/config/test", { body: {} }); m.style.color = "var(--green)"; m.textContent = `连接成功 · ${r.model} · ${r.ms} ms`; } catch (x) { m.style.color = "var(--red)"; m.textContent = x.message; } });
-    const cr = $("#cr"); if (cr) cr.addEventListener("click", async () => { await api("/api/admin/config", { method: "PUT", body: { reset: true } }); toast("已恢复"); llmTab(p); });
+    f.addEventListener("submit", async e => { e.preventDefault(); await api("api/admin/config", { method: "PUT", body: { provider: f.provider.value, baseUrl: f.baseUrl.value, model: f.model.value, apiKey: f.apiKey.value } }); toast("已保存"); llmTab(p); });
+    $("#ct").addEventListener("click", async () => { const m = $("#cmsg"); m.textContent = "测试中…"; try { const r = await api("api/admin/config/test", { body: {} }); m.style.color = "var(--green)"; m.textContent = `连接成功 · ${r.model} · ${r.ms} ms`; } catch (x) { m.style.color = "var(--red)"; m.textContent = x.message; } });
+    const cr = $("#cr"); if (cr) cr.addEventListener("click", async () => { await api("api/admin/config", { method: "PUT", body: { reset: true } }); toast("已恢复"); llmTab(p); });
   }
 
   /* ---------- 货架 ---------- */
   async function agentsTab(p) {
-    const r = await api("/api/admin/agents"); let list = r.agents;
+    const r = await api("api/admin/agents"); let list = r.agents;
     const draw = () => {
       p.innerHTML = `<h1>货架管理</h1><div class="notice">上下架、排序、改名和提示词。内置智能体带规则版兜底；新增的自定义智能体使用通用输出格式。提示词留空表示使用内置提示词。</div>
         <section class="card">${list.map((a, i) => `<div class="agent-row" data-i="${i}">
@@ -105,7 +105,7 @@
         $$("[data-mv]", row).forEach(b => b.addEventListener("click", () => { const i = +row.dataset.i, j = i + +b.dataset.mv; [list[i], list[j]] = [list[j], list[i]]; draw(); }));
         const d = $("[data-del]", row); if (d) d.addEventListener("click", () => { list.splice(+row.dataset.i, 1); draw(); });
       });
-      $("#asave").addEventListener("click", async () => { list = (await api("/api/admin/agents", { method: "PUT", body: { agents: list.map((a, i) => Object.assign({}, a, { order: i + 1 })) } })).agents; toast("货架已保存"); draw(); });
+      $("#asave").addEventListener("click", async () => { list = (await api("api/admin/agents", { method: "PUT", body: { agents: list.map((a, i) => Object.assign({}, a, { order: i + 1 })) } })).agents; toast("货架已保存"); draw(); });
       $("#aadd").addEventListener("click", async () => {
         const v = await modal(`<h3>新增智能体</h3><div style="display:grid;gap:12px"><label class="field"><span>编号（英文、数字、短横线）</span><input class="input" name="id" placeholder="my-agent"></label><label class="field"><span>名称</span><input class="input" name="name"></label><label class="field"><span>简介</span><input class="input" name="desc"></label></div>`, { okText: "添加", collect: m => ({ id: $("[name=id]", m).value.trim(), name: $("[name=name]", m).value.trim(), desc: $("[name=desc]", m).value.trim() }) });
         if (!v || !v.id) return; if (list.some(a => a.id === v.id)) return toast("编号已存在");
@@ -117,7 +117,7 @@
 
   /* ---------- 合规规则 ---------- */
   async function rulesTab(p) {
-    const r = await api("/api/admin/rules");
+    const r = await api("api/admin/rules");
     const toText = arr => arr.map(x => [x.w, x.reason || "", x.mask ? "脱敏:" + (x.as || "info") : ""].join(" | ").replace(/( \| )+$/, "")).join("\n");
     const fromText = t => t.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
       const p = l.split("|").map(x => x.trim()), o = { w: p[0], reason: p[1] || "" };
@@ -135,25 +135,25 @@
     f.addEventListener("submit", async e => {
       e.preventDefault(); let regex;
       try { regex = JSON.parse(f.regex.value || "[]"); } catch (x) { return toast("正则规则不是合法 JSON"); }
-      await api("/api/admin/rules", { method: "PUT", body: { red: fromText(f.red.value), yellow: fromText(f.yellow.value), regex, pii: f.pii.checked } }); toast("规则已保存，前台刷新后生效"); rulesTab(p);
+      await api("api/admin/rules", { method: "PUT", body: { red: fromText(f.red.value), yellow: fromText(f.yellow.value), regex, pii: f.pii.checked } }); toast("规则已保存，前台刷新后生效"); rulesTab(p);
     });
-    $("#rr").addEventListener("click", async () => { if (await modal("<h3>恢复默认规则？</h3><p>你修改过的规则会被覆盖。</p>")) { await api("/api/admin/rules/reset", { body: {} }); toast("已恢复"); rulesTab(p); } });
+    $("#rr").addEventListener("click", async () => { if (await modal("<h3>恢复默认规则？</h3><p>你修改过的规则会被覆盖。</p>")) { await api("api/admin/rules/reset", { body: {} }); toast("已恢复"); rulesTab(p); } });
   }
 
   /* ---------- 页面内容 ---------- */
   async function contentTab(p) {
-    const c = await api("/api/admin/content");
+    const c = await api("api/admin/content");
     const keys = Object.keys(c);
     p.innerHTML = `<h1>页面内容</h1><div class="notice">前台“使用帮助”等页面的文字（Markdown：# 标题、- 列表、空行分段）。</div>
       <form class="card card-b" id="tf" style="display:grid;gap:16px">${keys.map(k => `<label class="field"><span>${esc(k)}</span><textarea class="textarea" name="${esc(k)}" style="min-height:260px">${esc(c[k])}</textarea></label>`).join("") || '<div class="empty">没有可编辑的内容</div>'}
       <div><button class="btn pri">保存</button></div></form>`;
-    $("#tf").addEventListener("submit", async e => { e.preventDefault(); const b = {}; keys.forEach(k => { b[k] = e.target[k].value; }); await api("/api/admin/content", { method: "PUT", body: b }); toast("已保存"); });
+    $("#tf").addEventListener("submit", async e => { e.preventDefault(); const b = {}; keys.forEach(k => { b[k] = e.target[k].value; }); await api("api/admin/content", { method: "PUT", body: b }); toast("已保存"); });
   }
 
   /* ---------- 导出 ---------- */
   async function exportTab(p) {
     p.innerHTML = `<h1>数据导出</h1><div class="notice">导出数据目录下所有 JSON（货架、规则、统计、配置等），不含 API Key。用于备份或迁移。</div><div><button class="btn pri" id="ex">下载导出文件</button></div>`;
-    $("#ex").addEventListener("click", async () => { const j = await api("/api/admin/export"); download(new Blob([JSON.stringify(j, null, 2)], { type: "application/json" }), `${j.platform}-export-${j.exportedAt.slice(0, 10)}.json`); });
+    $("#ex").addEventListener("click", async () => { const j = await api("api/admin/export"); download(new Blob([JSON.stringify(j, null, 2)], { type: "application/json" }), `${j.platform}-export-${j.exportedAt.slice(0, 10)}.json`); });
   }
 
   boot();

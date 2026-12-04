@@ -40,7 +40,7 @@
   async function loginAdmin() {
     const pw = await modal(`<h3>企业管理员验证</h3><p class="small muted" style="margin-bottom:12px">输入管理员密码。连续输错 5 次锁定 15 分钟。</p><input class="input" type="password" id="pw" autocomplete="current-password" placeholder="管理员密码">`, { okText: "验证", collect: m => $("#pw", m).value });
     if (!pw) return false;
-    try { await api("/api/jl/role", { body: { password: pw } }); ADMIN = true; return true; }
+    try { await api("api/jl/role", { body: { password: pw } }); ADMIN = true; return true; }
     catch (e) { toast(e.message); return false; }
   }
   async function ensureAdmin() { if (ADMIN) return true; if (!(await loginAdmin())) return false; store.set("jl.role", "企业管理员"); chrome(); return true; }
@@ -55,13 +55,13 @@
   }
   async function badges() {
     try {
-      const { approvals } = await api("/api/jl/approvals");
+      const { approvals } = await api("api/jl/approvals");
       const n = approvals.filter(a => a.status === "pending").length;
       $$("[data-badge]").forEach(b => { b.textContent = n; b.hidden = !n; });
     } catch (e) { /* 离线 */ }
     try {
       const ids = store.get("jl.mySkills", []); if (!ids.length) return;
-      const { skills } = await api("/api/jl/skills/status?ids=" + encodeURIComponent(ids.join(",")));
+      const { skills } = await api("api/jl/skills/status?ids=" + encodeURIComponent(ids.join(",")));
       const seen = store.get("jl.seen", {});
       const n = skills.filter(s => s.status !== "pending" && seen[s.id] !== s.status).length;
       $$("[data-msg]").forEach(b => { b.textContent = n; b.hidden = !n; });
@@ -70,10 +70,10 @@
 
   /* ---------- 数据与路由 ---------- */
   async function boot() {
-    try { AG = (await api("/api/agents")).agents; } catch (e) { AG = []; }
-    try { META = await api("/api/jl/meta"); } catch (e) { /* 离线时货架为空 */ }
-    try { CONTENT = await api("/api/content"); } catch (e) { CONTENT = {}; }
-    try { ADMIN = (await api("/api/admin/me")).admin; } catch (e) { ADMIN = false; }
+    try { AG = (await api("api/agents")).agents; } catch (e) { AG = []; }
+    try { META = await api("api/jl/meta"); } catch (e) { /* 离线时货架为空 */ }
+    try { CONTENT = await api("api/content"); } catch (e) { CONTENT = {}; }
+    try { ADMIN = (await api("api/admin/me")).admin; } catch (e) { ADMIN = false; }
     if (role() === "企业管理员" && !ADMIN) store.set("jl.role", "班组长");
     chrome(); badges();
     window.addEventListener("hashchange", route);
@@ -163,7 +163,7 @@
     const v = await choose(`<h3>${esc(a.title)} ${st}</h3><p class="small muted" style="margin-bottom:12px">${esc(a.from || "")} · ${esc(fmtT(a.at))}${a.shop ? " · " + esc(a.shop) + "车间" : ""}</p>${draftHTML(a.fields)}<p class="small muted" style="margin-top:10px">单据里的 [客户1]、[设备1] 等是脱敏占位符，原文只在提交人本机。</p>`, btns);
     if (!v) return false;
     if (!(await ensureAdmin())) return false;
-    try { await api(`/api/jl/admin/approvals/${encodeURIComponent(a.id)}/${v}`, { body: {} }); toast(v === "approve" ? "已通过" : "已退回"); badges(); return true; }
+    try { await api(`api/jl/admin/approvals/${encodeURIComponent(a.id)}/${v}`, { body: {} }); toast(v === "approve" ? "已通过" : "已退回"); badges(); return true; }
     catch (e) { toast(e.message); return false; }
   }
 
@@ -251,7 +251,7 @@
       location.hash = "#/a/" + id;
     });
 
-    api("/api/jl/approvals").then(({ approvals }) => {
+    api("api/jl/approvals").then(({ approvals }) => {
       const pend = approvals.filter(a => a.status === "pending"), n = $("#apN"); if (!n) return;
       n.textContent = pend.length; n.hidden = !pend.length;
       $("#apList").innerHTML = pend.slice(0, 3).map(a => `<button type="button" data-ap="${esc(a.id)}"><b>${esc(a.title)}</b><span>${esc(a.from || "")} · ${esc(fmtT(a.at))}</span></button>`).join("") || `<p class="empty-s">没有待审批的单据</p>`;
@@ -454,7 +454,7 @@
       $("#sub").addEventListener("click", async e => {
         e.target.disabled = true;
         try {
-          const p = prof(); const j = await api("/api/jl/approvals", { body: { kind: d.kind, title: d.title, fields: d.fields, from: p.name, shop: p.shop } });
+          const p = prof(); const j = await api("api/jl/approvals", { body: { kind: d.kind, title: d.title, fields: d.fields, from: p.name, shop: p.shop } });
           store.set("jl.myAppr", store.get("jl.myAppr", []).concat(j.approval.id).slice(-50));
           toast("已提交审批"); e.target.textContent = "已提交"; badges();
         } catch (x) { e.target.disabled = false; toast(x.message); }
@@ -482,7 +482,7 @@
     crumb([["师徒"]]);
     app.innerHTML = `<div class="j4"><section class="card" id="prac"><div class="card-b"><div class="skel"></div></div></section><section class="card" id="crafts"></section></div>`;
     let qs = [], reviews = [];
-    try { qs = (await api("/api/jl/quiz")).questions; reviews = (await api("/api/jl/reviews")).reviews; } catch (e) { $("#prac").innerHTML = `<div class="empty">${I("alert")}<p>${esc(e.message)}</p></div>`; }
+    try { qs = (await api("api/jl/quiz")).questions; reviews = (await api("api/jl/reviews")).reviews; } catch (e) { $("#prac").innerHTML = `<div class="empty">${I("alert")}<p>${esc(e.message)}</p></div>`; }
     const five = pick5(qs);
     let st = store.get("jl.prac", {}); if (st.date !== today()) st = { date: today(), ans: {}, sent: false };
     const save = () => store.set("jl.prac", st);
@@ -491,7 +491,7 @@
 
     function revHTML(qid) {
       const rs = reviews.filter(r => r.qid === qid).slice(-3).reverse();
-      return rs.map(r => `<div class="review"><b class="small">${I("user")} ${esc(r.craft || "师傅")}点评</b>${r.text ? `<p>${esc(r.text)}</p>` : ""}${r.audio ? `<audio controls preload="none" src="/api/jl/audio/${esc(r.audio)}"></audio><span class="small muted">语音 ${r.sec || ""} 秒</span>` : ""}</div>`).join("");
+      return rs.map(r => `<div class="review"><b class="small">${I("user")} ${esc(r.craft || "师傅")}点评</b>${r.text ? `<p>${esc(r.text)}</p>` : ""}${r.audio ? `<audio controls preload="none" src="api/jl/audio/${esc(r.audio)}"></audio><span class="small muted">语音 ${r.sec || ""} 秒</span>` : ""}</div>`).join("");
     }
     function drawQ() {
       const el = $("#prac");
@@ -500,7 +500,7 @@
       const dots = `<div class="qdots" aria-label="进度 ${answered}/5">${five.map((q, i) => `<i class="${st.ans[q.id] == null ? (i === cur ? "cur" : "") : st.ans[q.id] === q.answer ? "ok" : "bad"}"></i>`).join("")}</div>`;
       if (answered >= 5 && cur >= 5) {
         const right = five.filter(q => st.ans[q.id] === q.answer).length;
-        if (!st.sent) { st.sent = true; save(); api("/api/jl/practice/done", { body: { correct: right } }).catch(() => {}); }
+        if (!st.sent) { st.sent = true; save(); api("api/jl/practice/done", { body: { correct: right } }).catch(() => {}); }
         el.innerHTML = `<div class="card-h"><h3>${I("trophy")}今日练习完成</h3>${dots}</div><div class="card-b" style="display:grid;gap:16px;justify-items:center;text-align:center">${ring(right, 5)}<p>答对 <b class="n" style="font-size:22px">${right}</b> 题。${right === 5 ? "全对，明天继续！" : "错题看看师傅点评，明天再来。"}</p>
           <div class="list" style="width:100%;text-align:left">${five.map((q, i) => `<button class="li" type="button" data-rv="${i}" style="border:0;cursor:pointer;text-align:left"><span class="badge ${st.ans[q.id] === q.answer ? "green" : "red"}">${st.ans[q.id] === q.answer ? "对" : "错"}</span><div><b>${esc(q.stem.slice(0, 40))}…</b></div></button>`).join("")}</div></div>`;
         $$("[data-rv]", el).forEach(b => b.addEventListener("click", () => { cur = +b.dataset.rv; drawQ(); }));
@@ -578,10 +578,10 @@
     try {
       let audio = "";
       if (blob) {
-        const r = await fetch("/api/jl/audio", { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type || "audio/webm", "X-Duration": String(sec) }, body: blob });
+        const r = await fetch("api/jl/audio", { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type || "audio/webm", "X-Duration": String(sec) }, body: blob });
         const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "语音上传失败"); audio = j.id;
       }
-      const j = await api("/api/jl/reviews", { body: { qid: q.id, craft: prof().name, text: v.text, audio, sec } });
+      const j = await api("api/jl/reviews", { body: { qid: q.id, craft: prof().name, text: v.text, audio, sec } });
       toast("点评已提交"); onDone(j.review);
     } catch (e) { toast(e.message); }
   }
@@ -593,13 +593,13 @@
     const items = [];
     try {
       const ids = store.get("jl.mySkills", []);
-      if (ids.length) { const { skills } = await api("/api/jl/skills/status?ids=" + encodeURIComponent(ids.join(","))); const seen = store.get("jl.seen", {});
+      if (ids.length) { const { skills } = await api("api/jl/skills/status?ids=" + encodeURIComponent(ids.join(","))); const seen = store.get("jl.seen", {});
         skills.forEach(s => { items.push({ t: s.approvedAt || s.submittedAt, html: `<span class="badge ${s.status === "approved" ? "green" : s.status === "pending" ? "yellow" : "red"}">${{ approved: "已上架", pending: "审批中", rejected: "未通过", replaced: "已有新版本" }[s.status] || s.status}</span><div><b>你提交的 Skill：${esc(s.name)} ${s.version ? `<span class="ver">${esc(s.version)}</span>` : ""}</b><span>${s.status === "rejected" ? esc(s.reason) : s.status === "approved" ? "已上架到货架" : "等待企业管理员审批"}</span></div>${s.status === "approved" ? `<a class="btn ghost sm" href="#/s/${esc(s.id)}">去用</a>` : ""}` }); seen[s.id] = s.status; });
         store.set("jl.seen", seen); }
       const mine = new Set(store.get("jl.myAppr", []));
-      const { approvals } = await api("/api/jl/approvals");
+      const { approvals } = await api("api/jl/approvals");
       approvals.forEach(a => items.push({ t: a.doneAt || a.at, html: `<span class="badge ${a.status === "approved" ? "green" : a.status === "pending" ? "yellow" : "red"}">${{ approved: "已通过", pending: "待审批", rejected: "已退回" }[a.status]}</span><div><b>${mine.has(a.id) ? "我提交的" : ""}${esc(a.title)}</b><span>${esc(a.from || "")} · ${esc(fmtT(a.at))}</span></div><button class="btn ghost sm" type="button" data-ap="${esc(a.id)}">查看</button>`, a }));
-      const { reviews } = await api("/api/jl/reviews");
+      const { reviews } = await api("api/jl/reviews");
       reviews.slice(-5).forEach(r => items.push({ t: r.at, html: `<span class="badge brand">点评</span><div><b>${esc(r.craft || "师傅")}给练习题录了点评</b><span>${esc(fmtT(r.at))}${r.audio ? " · 语音 " + r.sec + " 秒" : ""}</span></div><a class="btn ghost sm" href="#/mentor">去看</a>` }));
     } catch (e) { items.push({ t: "", html: `<div>${esc(e.message)}</div>` }); }
     items.sort((a, b) => String(b.t).localeCompare(String(a.t)));
@@ -620,7 +620,7 @@
         <div class="list"><a class="li" href="#/bench" style="text-decoration:none;color:inherit">${I("layers")}<div><b>我开通的</b><span>${opened().length} 个 Skill 与智能体</span></div></a>
         <a class="li" href="#/help" style="text-decoration:none;color:inherit">${I("help")}<div><b>帮助</b><span>原文去哪了、结果能不能直接用</span></div></a>
         ${role() === "企业管理员" && ADMIN ? `<a class="li" href="#/cockpit" style="text-decoration:none;color:inherit">${I("chart")}<div><b>驾驶舱</b><span>调用、合规率、待审批、工匠影响力</span></div></a>` : ""}
-        <a class="li" href="/admin" style="text-decoration:none;color:inherit">${I("settings")}<div><b>管理端</b><span>企业管理员：模型、规则、审批、题库</span></div></a></div>
+        <a class="li" href="admin" style="text-decoration:none;color:inherit">${I("settings")}<div><b>管理端</b><span>企业管理员：模型、规则、审批、题库</span></div></a></div>
         <div style="display:grid;gap:10px"><h4>我提交的 Skill</h4><div class="list" id="mine"><p class="empty-s">还没有提交过</p></div></div></div></section>
       <section class="card"><div class="card-h"><h3>${I("star")}提交 Skill</h3><span class="small muted">企业管理员审批后上架</span></div><div class="card-b form" id="skf">
         <label class="field"><span>名称<i class="req">*</i></span><input class="input" id="sn" maxlength="30" placeholder="如：TA15 环件锻造要点"></label>
@@ -636,7 +636,7 @@
     $("#psave").addEventListener("click", () => { store.set("jl.profile", { name: $("#pn").value.trim() || "师傅", shop: $("#ps").value }); chrome(); toast("已保存"); });
     const drawMine = async () => {
       const ids = store.get("jl.mySkills", []); if (!ids.length) return;
-      try { const { skills } = await api("/api/jl/skills/status?ids=" + encodeURIComponent(ids.join(",")));
+      try { const { skills } = await api("api/jl/skills/status?ids=" + encodeURIComponent(ids.join(",")));
         $("#mine").innerHTML = skills.reverse().map(s => `<div class="li"><span class="badge ${s.status === "approved" ? "green" : s.status === "pending" ? "yellow" : "red"}">${{ approved: "已上架", pending: "审批中", rejected: "未通过", replaced: "旧版本" }[s.status] || s.status}</span><div><b>${esc(s.name)} <span class="ver">${esc(s.version || "")}</span></b><span>${esc(s.process)} · ${esc(fmtT(s.submittedAt))}${s.reason ? " · " + esc(s.reason) : ""}</span></div></div>`).join("") || `<p class="empty-s">还没有提交过</p>`; } catch (e) { /* 离线 */ }
     };
     drawMine();
@@ -650,7 +650,7 @@
       const inner = c.hits.filter(h => h.pii);
       if (inner.length) { v.hidden = false; v.innerHTML = `<div class="verdict yellow">${I("alert")}<span>请先删掉这些内部信息：${esc(inner.map(h => h.text || h.reason).join("、"))}</span></div>`; return; }
       v.hidden = true; e.target.disabled = true;
-      try { const j = await api("/api/jl/skills", { body: b }); store.set("jl.mySkills", store.get("jl.mySkills", []).concat(j.skill.id)); toast("已提交，等待企业管理员审批"); $$("#skf input, #skf textarea").forEach(x => { if (x.id !== "sa") x.value = ""; }); drawMine(); }
+      try { const j = await api("api/jl/skills", { body: b }); store.set("jl.mySkills", store.get("jl.mySkills", []).concat(j.skill.id)); toast("已提交，等待企业管理员审批"); $$("#skf input, #skf textarea").forEach(x => { if (x.id !== "sa") x.value = ""; }); drawMine(); }
       catch (x) { toast(x.message); } finally { e.target.disabled = false; }
     });
   }
@@ -678,7 +678,7 @@
     }
     app.innerHTML = `<div class="skel" style="height:120px"></div>`;
     let d;
-    try { d = await api("/api/jl/cockpit"); } catch (e) { if (e.status === 401) { ADMIN = false; chrome(); return cockpit(); } app.innerHTML = `<div class="empty">${I("alert")}<p>${esc(e.message)}</p></div>`; return; }
+    try { d = await api("api/jl/cockpit"); } catch (e) { if (e.status === 401) { ADMIN = false; chrome(); return cockpit(); } app.innerHTML = `<div class="empty">${I("alert")}<p>${esc(e.message)}</p></div>`; return; }
     const shops = Object.entries(d.shops), mx = Math.max(1, ...shops.map(s => s[1]));
     const K = [["今日调用", "today"], ["累计调用", "total"], ["上架 Skill", "skills"], ["练习完成", "practice"]];
     app.innerHTML = `<div class="sec-h"><h2>驾驶舱</h2><div class="ask-row">${d.demo ? `<span class="badge yellow">${I("info")}演示数据</span><button class="btn ghost sm" type="button" id="clr">清除演示数据</button>` : `<span class="badge green">${I("check")}实时统计</span><button class="btn ghost sm" type="button" id="dmo">显示演示数据</button>`}</div></div>
@@ -690,14 +690,14 @@
           ${d.demoPending.map(s => `<tr><td><b>${esc(s.name)}</b> <span class="badge yellow">演示</span></td><td>${esc(s.author)}</td><td class="ver">${esc(s.version)}</td><td class="small">${esc(s.at)}</td><td><button class="btn sm" type="button" disabled>审批</button></td></tr>`).join("")}
           ${d.pending.length + d.demoPending.length ? "" : `<tr><td colspan="5" class="muted">没有待审批的 Skill</td></tr>`}</tbody></table></div></section>
         <section class="card"><div class="card-h"><h3>${I("trophy")}工匠影响力榜</h3><span class="small muted">权重在管理端调整</span></div><div class="card-b lb">${d.board.map((b, i) => `<div class="lb-r"><span class="rk">${i + 1}</span><span class="av">${esc(b.name.slice(0, 1))}</span><div><b>${esc(b.name)}</b><br><span class="small muted">${esc(b.shop)}</span></div><b class="n">${Number(b.score).toFixed(1)}</b></div>`).join("")}</div></section></div>`;
-    const clr = $("#clr"); if (clr) clr.addEventListener("click", async () => { if (!(await modal("<h3>清除演示数据？</h3><p>驾驶舱改为显示平台的真实统计（调用次数、合规判定、练习完成数）。可以随时切回演示数据。</p>", { okText: "清除" }))) return; await api("/api/jl/admin/config", { method: "PUT", body: { demo: false } }); toast("已切换为实时统计"); cockpit(); });
-    const dmo = $("#dmo"); if (dmo) dmo.addEventListener("click", async () => { await api("/api/jl/admin/config", { method: "PUT", body: { demo: true } }); cockpit(); });
+    const clr = $("#clr"); if (clr) clr.addEventListener("click", async () => { if (!(await modal("<h3>清除演示数据？</h3><p>驾驶舱改为显示平台的真实统计（调用次数、合规判定、练习完成数）。可以随时切回演示数据。</p>", { okText: "清除" }))) return; await api("api/jl/admin/config", { method: "PUT", body: { demo: false } }); toast("已切换为实时统计"); cockpit(); });
+    const dmo = $("#dmo"); if (dmo) dmo.addEventListener("click", async () => { await api("api/jl/admin/config", { method: "PUT", body: { demo: true } }); cockpit(); });
     $$("[data-sk]").forEach(b => b.addEventListener("click", async () => {
       const s = d.pending.find(x => x.id === b.dataset.sk);
       const v = await choose(`<h3>${esc(s.name)}</h3><p class="small muted" style="margin-bottom:10px">${esc(s.author)} · ${esc(s.process)} · ${esc(s.chain || "")} ${esc(s.family || "")}</p><div class="ex"><b class="small">要点</b><p class="small" style="white-space:pre-wrap">${esc(s.points)}</p></div><div class="ex" style="margin-top:10px"><b class="small">示例问答</b>${s.examples.map(e => `<p class="small"><b>问：</b>${esc(e.q)}<br><span class="muted">答：${esc(e.a)}</span></p>`).join("")}</div><label class="field" style="margin-top:12px"><span>退回理由（退回时填写）</span><input class="input" id="rsn" maxlength="200"></label>`, [{ v: "reject", label: "退回", cls: "danger" }, { v: "approve", label: "通过并上架", cls: "pri" }]);
       if (!v) return;
       const reason = v === "reject" ? (choose.vals.rsn || "") : "";
-      try { const j = await api(`/api/jl/admin/skills/${encodeURIComponent(s.id)}/${v}`, { body: { reason } }); toast(v === "approve" ? `已上架 ${j.skill.version}` : "已退回"); META = await api("/api/jl/meta"); cockpit(); } catch (e) { toast(e.message); }
+      try { const j = await api(`api/jl/admin/skills/${encodeURIComponent(s.id)}/${v}`, { body: { reason } }); toast(v === "approve" ? `已上架 ${j.skill.version}` : "已退回"); META = await api("api/jl/meta"); cockpit(); } catch (e) { toast(e.message); }
     }));
   }
 

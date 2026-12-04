@@ -19,6 +19,31 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, "data"));
 const CONFIG_FILE = path.join(DATA_DIR, "config.json");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
+/* ---------- 三个行业完整平台：挂在子路径 /huxi/ /haiguan/ /jianglian/ ----------
+   每个平台仍是自己的 Express 应用（子文件夹里的完整代码），数据各放 DATA_DIR/<平台>。
+   平台读 DATA_DIR 是在加载时，所以按顺序临时设置环境变量再加载，加载完恢复。 */
+const PLATFORMS = [];
+for (const id of ["huxi", "haiguan", "jianglian"]) {
+  const dir = path.join(ROOT, id);
+  if (!fs.existsSync(path.join(dir, "server.js"))) continue;
+  const keep = process.env.DATA_DIR;
+  process.env.DATA_DIR = path.join(DATA_DIR, id);
+  try {
+    const P = require(path.join(dir, "server.js"));
+    const { createApp } = require(path.join(dir, "core", "app.js"));
+    PLATFORMS.push({ id, base: "/" + id, app: createApp(P) });
+  } catch (e) { console.error(`[aimart] 平台 ${id} 加载失败：`, e.message); }
+  finally { if (keep === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = keep; }
+}
+function mountPlatform(req, res, url) {
+  const m = PLATFORMS.find(p => url.pathname === p.base || url.pathname.startsWith(p.base + "/"));
+  if (!m) return false;
+  if (url.pathname === m.base) { res.writeHead(301, { Location: m.base + "/" + url.search }); res.end(); return true; }
+  req.url = req.url.slice(m.base.length); req.mountBase = m.base;
+  m.app(req, res);
+  return true;
+}
+
 /* ---------- 配置 ---------- */
 const PROVIDERS = {
   tokenone: { label: "TokenOne 中转站", baseUrl: "https://token.agentone.work", model: "deepseek-chat" },
@@ -234,6 +259,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   let url; try { url = new URL(req.url, "http://x"); } catch { res.writeHead(400); return res.end(); }
   try {
+    if (mountPlatform(req, res, url)) return;
     if (url.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
     if (url.pathname === "/api/status" && req.method === "GET") { const p = active(); return sendJSON(res, 200, { ready: !!p.apiKey, provider: PROVIDERS[config.provider].label, model: p.model }); }
     if (url.pathname === "/api/kb" && req.method === "GET") return sendJSON(res, 200, { docs: KB });
@@ -254,4 +280,4 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) sendJSON(res, e.code === 413 ? 413 : 500, { error: e.code === 413 ? "请求内容过大" : "服务器错误" }); else res.end();
   }
 });
-server.listen(PORT, () => console.log(`[aibank] 银行智能体超市已启动：http://0.0.0.0:${PORT}  管理后台：/admin  当前通道：${PROVIDERS[config.provider].label}${active().apiKey ? "" : "（尚未填写 API Key）"}`));
+server.listen(PORT, () => console.log(`[aimart] 行业智能体超市已启动：http://0.0.0.0:${PORT}  完整平台：${PLATFORMS.map(p => p.base + "/").join(" ") || "无"}  管理后台：/admin  当前通道：${PROVIDERS[config.provider].label}${active().apiKey ? "" : "（尚未填写 API Key）"}`));

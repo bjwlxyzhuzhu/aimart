@@ -1,6 +1,6 @@
 data/
 node_modules/
 .git/
-huxi/
-haiguan/
-jianglian/
+**/node_modules
+**/data
+**/docs/design

@@ -36,10 +36,12 @@ function checkPassword(ip, pw) {
   f.n++; if (f.n >= 5) { f.until = Date.now() + 15 * 60e3; f.n = 0; } FAILS.set(ip, f);
   return { ok: false, status: 401, error: f.until > Date.now() ? "连续输错 5 次，已锁定 15 分钟" : "密码不正确", code: "BAD_PASSWORD" };
 }
+// 挂在 aimart 子路径（如 /huxi）下时，Cookie 只在该子路径生效，三个平台互不顶掉登录
+const cookiePath = req => (req.mountBase && /^\/[a-z0-9-]+$/.test(req.mountBase) ? req.mountBase : "/");
 function startSession(req, res) {
   const t = crypto.randomBytes(24).toString("base64url"); SESS.set(t, Date.now() + TTL);
   const secure = req.secure || req.headers["x-forwarded-proto"] === "https";
-  res.setHeader("Set-Cookie", `adm=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${TTL / 1000}${secure ? "; Secure" : ""}`);
+  res.setHeader("Set-Cookie", `adm=${t}; HttpOnly; SameSite=Strict; Path=${cookiePath(req)}; Max-Age=${TTL / 1000}${secure ? "; Secure" : ""}`);
 }
 
 function stripSecrets(name, obj) {
@@ -62,7 +64,7 @@ function mount(app, ctx) {
     if (!r.ok) return res.status(r.status).json({ error: r.error, code: r.code });
     startSession(req, res); res.json({ ok: true });
   });
-  app.post("/api/admin/logout", (req, res) => { const t = cookies(req).adm; if (t) SESS.delete(t); res.setHeader("Set-Cookie", "adm=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"); res.json({ ok: true }); });
+  app.post("/api/admin/logout", (req, res) => { const t = cookies(req).adm; if (t) SESS.delete(t); res.setHeader("Set-Cookie", `adm=; HttpOnly; SameSite=Strict; Path=${cookiePath(req)}; Max-Age=0`); res.json({ ok: true }); });
   app.get("/api/admin/me", (req, res) => res.json({ admin: isAdmin(req), passwordFromEnv: !!process.env.ADMIN_PASSWORD }));
 
   app.get("/api/admin/config", requireAdmin, (req, res) => res.json(llm.view()));

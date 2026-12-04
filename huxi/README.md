@@ -2,8 +2,8 @@
 
 先脱敏 · 再问AI · 医护核对。面向呼吸科医护人员的智能体货架，6 个智能体，患者信息先在浏览器本机脱敏再发送。
 
-- 线上地址：https://huxi.app.tokenone.work
-- 镜像：`ghcr.io/bjwlxyzhuzhu/aimart-huxi:latest`（推送 main 后由 GitHub Actions 自动构建）
+- 线上地址：https://aimart.app.tokenone.work/huxi/
+- 部署：随 aimart 主镜像 `ghcr.io/bjwlxyzhuzhu/aimart:latest` 一起发布，由主站挂到子路径；也可在本目录 `node server.js` 单独运行
 
 ## 智能体
 
@@ -41,12 +41,11 @@ npm test   # 脱敏与合规门单元测试
 
 管理端“模型配置”可以覆盖以上 LLM 设置（写入 `/data/config.json`），Key 只显示后 4 位。
 
-## Portainer 部署
+## 部署
 
-1. 首次部署前在 GitHub → Packages → aimart-huxi → Package settings 把镜像设为 Public（或在 Portainer 里配置 ghcr.io 登录）。
-2. Portainer → Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，在 Environment variables 填 `ADMIN_PASSWORD`、`LLM_*`。
-3. 宿主机端口 8091，数据卷 `/opt/huxi:/data`。反向代理把 `huxi.app.tokenone.work` 指到 8091。
-4. 更新：推送 main → 等 Actions 构建完成 → Portainer 里对 Stack 点 “Pull and redeploy”。
+本平台不再单独发镜像，随根目录的 aimart 主镜像一起部署，挂在 `https://aimart.app.tokenone.work/huxi/`（管理端 `/huxi/admin`）。
+数据在 aimart 容器的 `/data/huxi`（宿主机即 `/opt/aibank/huxi`）。`ADMIN_PASSWORD`、`LLM_*` 用 aimart Stack 的环境变量；不设密码时首次启动生成 `/data/huxi/admin-initial-password.txt`。
+更新：推送 main → 等 Actions 构建 aimart 镜像 → Portainer 里对 aimart Stack 点 “Pull and redeploy”。
 
 ## 隐私与合规
 

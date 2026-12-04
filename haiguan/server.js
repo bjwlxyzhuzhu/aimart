@@ -5,7 +5,7 @@ const { start } = require("./core/app");
 const kb = require("./agents/kb");
 const pkg = require("./package.json");
 
-start({
+const P = {
   root: __dirname,
   id: "haiguan",
   name: "关员智能体超市",
@@ -30,4 +30,8 @@ start({
     });
     app.delete("/api/admin/kb/:id", requireAdmin, (req, res) => res.json({ ok: kb.remove(req.params.id) }));
   }
-});
+};
+
+// 单独运行：node server.js；被 aimart 挂到子路径时只导出配置
+module.exports = P;
+if (require.main === module) start(P);

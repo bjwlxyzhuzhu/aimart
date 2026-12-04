@@ -17,11 +17,11 @@ export default {
   pages: [
     { key: "bank", label: "金融 · 银行", en: "Finance", bg: "#CFE0FF", ink: "#0E2A66", tip: "进入银行智能体超市", href: "/app#ind/bank", img: "/tower/img/bank.jpg", foot: "脱敏 · 制度问答 · 授信辅助",
       face: { title: "金融", script: "Finance", sub: "银行智能体超市", kick: "FINANCE / 01" } },
-    { key: "med", label: "医疗 · 呼吸科", en: "Medical", bg: "#BFEBE4", ink: "#0B4A44", tip: "进入呼吸科智能体超市 ↗", href: "https://huxi.app.tokenone.work/", img: "/tower/img/huxi.jpg", foot: "先脱敏 · 再问AI · 医护核对",
+    { key: "med", label: "医疗 · 呼吸科", en: "Medical", bg: "#BFEBE4", ink: "#0B4A44", tip: "进入呼吸科智能体超市 ↗", href: "/huxi/", img: "/tower/img/huxi.jpg", foot: "先脱敏 · 再问AI · 医护核对",
       face: { title: "医疗", script: "Medical", sub: "呼吸科智能体超市", kick: "MEDICAL / 02" } },
-    { key: "customs", label: "海关", en: "Customs", bg: "#F3E2B3", ink: "#1F3B73", tip: "进入关员智能体超市 ↗", href: "https://haiguan.app.tokenone.work/", img: "/tower/img/haiguan.jpg", foot: "守住保密红线 · 只用公开材料",
+    { key: "customs", label: "海关", en: "Customs", bg: "#F3E2B3", ink: "#1F3B73", tip: "进入关员智能体超市 ↗", href: "/haiguan/", img: "/tower/img/haiguan.jpg", foot: "守住保密红线 · 只用公开材料",
       face: { title: "海关", script: "Customs", sub: "关员智能体超市", kick: "CUSTOMS / 03" } },
-    { key: "craft", label: "工匠 · 匠链", en: "Craft", bg: "#DCE8DA", ink: "#234A3B", tip: "进入匠链 · 工匠智能体货架 ↗", href: "https://jianglian.app.tokenone.work/", img: "/tower/img/jianglian.jpg", foot: "查保密 · 脱敏 · 工匠作答",
+    { key: "craft", label: "工匠 · 匠链", en: "Craft", bg: "#DCE8DA", ink: "#234A3B", tip: "进入匠链 · 工匠智能体货架 ↗", href: "/jianglian/", img: "/tower/img/jianglian.jpg", foot: "查保密 · 脱敏 · 工匠作答",
       face: { title: "工匠", script: "Craft", sub: "匠链 · 工匠智能体货架", kick: "CRAFT / 04" } }
   ],
   contact: { key: "all", label: "全部智能体", en: "All", bg: "#2F7BFF", ink: "#F2F7FF", tip: "打开全部智能体", href: "/app", foot: "四个行业 · 一个入口",

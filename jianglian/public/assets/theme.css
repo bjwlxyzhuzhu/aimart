@@ -1,6 +1,6 @@
 /* 匠链 Web · 主题（松绿 #2E5E4B · 米白 #F6F3EA · 炉火橙点缀）与页面样式 */
-@font-face { font-family: "Barlow C"; src: url("/assets/fonts/barlow-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Barlow C"; src: url("/assets/fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow C"; src: url("fonts/barlow-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow C"; src: url("fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 :root {
   --brand: #2E5E4B; --brand-strong: #234A3B; --brand-soft: #E3ECE4; --ring: rgba(46, 94, 75, .22); --on-brand: #F8F6EE;
   --accent: #D9792B; --accent-soft: #FBEBDC; --on-accent: #FFF9F2;

@@ -1,7 +1,7 @@
 # 行业智能体超市（aimart）· 培训演示版
 
 - 线上地址：https://aimart.app.tokenone.work （原 aibank.app.tokenone.work）
-- 首页 `/` 是 3D 塔楼：金融、医疗（呼吸科）、海关、工匠四块面板是各平台的截图，绕塔转动；点击面板飞出后跳到对应的完整平台。金融进入本服务的 `/app#ind/bank`，医疗、海关、工匠进入 huxi / haiguan / jianglian 三个独立平台。塔楼代码与配置在 `tower/`（`tower/config.js` 改面板、颜色和链接）。
+- 首页 `/` 是 3D 塔楼：金融、医疗（呼吸科）、海关、工匠四块面板是各平台的截图，绕塔转动；点击面板飞出后跳到对应的完整平台。金融进入 `/app#ind/bank`，医疗、海关、工匠进入本站的 `/huxi/`、`/haiguan/`、`/jianglian/`。塔楼代码与配置在 `tower/`（`tower/config.js` 改面板、颜色和链接）。
 - 原来的行业超市页面在 `/app`，旧的 `/#home`、`/#ind/…` 链接会自动跳过去；其中医疗、海关、工匠卡片直接进入完整平台。
 
 进门先选行业：**金融（银行）、医疗（呼吸科）、海关、工匠**，再按岗位挑智能体进入各自的演示工作台。大模型通道、API Key 与管理员账号由整个平台统一在 `/admin` 配置；体验端无需登录。
@@ -35,17 +35,19 @@
   - 自动打标签：已接入大模型时由模型按本行标签体系标注分类、标签和摘要，否则按关键词规则标注；可人工调整
 - **管理端**：按岗位开通智能体、本次演示的审计日志；`/admin` 设置模型通道与 API Key
 
-## 三个行业完整平台（子文件夹）
+## 三个行业完整平台（子文件夹，挂在主站子路径）
 
-| 目录 | 平台 | 端口 | 线上地址 | 镜像 |
-| --- | --- | --- | --- | --- |
-| `huxi/` | 呼吸科智能体超市 | 8091 | https://huxi.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aimart-huxi:latest` |
-| `haiguan/` | 关员智能体超市 | 8092 | https://haiguan.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aimart-haiguan:latest` |
-| `jianglian/` | 匠链 Web | 8093 | https://jianglian.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aimart-jianglian:latest` |
+| 目录 | 平台 | 地址 | 数据目录 |
+| --- | --- | --- | --- |
+| `huxi/` | 呼吸科智能体超市 | https://aimart.app.tokenone.work/huxi/ （管理端 `/huxi/admin`） | `/data/huxi` |
+| `haiguan/` | 关员智能体超市 | https://aimart.app.tokenone.work/haiguan/ （管理端 `/haiguan/admin`） | `/data/haiguan` |
+| `jianglian/` | 匠链 Web | https://aimart.app.tokenone.work/jianglian/ （管理端 `/jianglian/admin`） | `/data/jianglian` |
 
-每个子文件夹是独立的 Node 服务，有自己的 Dockerfile、测试和 Portainer 编排文件（`<目录>/docker-compose.portainer.yml`）。改动子文件夹后由 `.github/workflows/platforms.yml` 构建三个镜像；根目录的银行/行业超市镜像只在根目录文件变化时构建。
+三个平台的完整代码都在各自子文件夹里，随 aimart 主镜像一起打包，由 `server.js` 挂到对应子路径，不需要单独的容器、端口或域名。管理端密码统一取环境变量 `ADMIN_PASSWORD`（不设置时各自生成初始密码，见 `/data/<平台>/admin-initial-password.txt`）；模型通道取 `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，也可在各平台管理端单独配置。
 
-三个平台的 `core/` 与 `public/core/` 必须逐字一致，CI 会先 `diff -r` 校验，改一处要同步三处。
+前端资源一律用相对路径，所以每个子文件夹仍可单独运行（`cd huxi && node server.js`）。
+
+三个平台的 `core/` 与 `public/core/` 必须逐字一致，CI（`.github/workflows/platforms.yml`）会先 `diff -r` 校验再跑单测，改一处要同步三处。
 
 ## 目录
 

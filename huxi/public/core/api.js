@@ -32,7 +32,7 @@
   let RULES = null;
   async function rules() {
     if (RULES) return RULES;
-    try { RULES = await api("/api/rules"); } catch (e) { RULES = window.DEFAULT_RULES || { pii: true, red: [], yellow: [], regex: [] }; }
+    try { RULES = await api("api/rules"); } catch (e) { RULES = window.DEFAULT_RULES || { pii: true, red: [], yellow: [], regex: [] }; }
     return RULES;
   }
   let SESSION = window.Redact.createSession();
@@ -92,7 +92,7 @@
     stage("gate", sent);
     const t0 = performance.now();
     let g;
-    try { g = await api("/api/gate", { body: { input: sent.input, fields: sent.fields, confirm: true, agent: agentId } }); }
+    try { g = await api("api/gate", { body: { input: sent.input, fields: sent.fields, confirm: true, agent: agentId } }); }
     catch (e) {
       if (e.status === 403) return { blocked: true, level: "red", hits: (e.data && e.data.hits) || [], server: true };
       if (e.code === "OFFLINE" && o.offline) return finish(agentId, o.offline(sent), t0, sent, items, local.level, true);
@@ -100,7 +100,7 @@
     }
     stage("run", sent);
     let r;
-    try { r = await api("/api/run/" + encodeURIComponent(agentId), { body: { ticket: g.ticket, input: sent.input, fields: sent.fields, cat: o.cat } }); }
+    try { r = await api("api/run/" + encodeURIComponent(agentId), { body: { ticket: g.ticket, input: sent.input, fields: sent.fields, cat: o.cat } }); }
     catch (e) { if (e.code === "OFFLINE" && o.offline) return finish(agentId, o.offline(sent), t0, sent, items, local.level, true); throw e; }
     return finish(agentId, r, t0, sent, items, g.level);
   }

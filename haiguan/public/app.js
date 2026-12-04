@@ -7,10 +7,10 @@
   const app = $("#app");
   const DISCL = "仅处理公开材料。涉密、内部敏感信息及个人信息不得输入。AI 结果须经本人审核。";
   const ROLES = ["全部", "现场关员", "综合岗", "宣讲岗", "调研岗"];
-  const LINKS = { aibank: "https://aimart.app.tokenone.work/app#ind/bank", huxi: "https://huxi.app.tokenone.work/", jianglian: "https://jianglian.app.tokenone.work/" };
+  const LINKS = { aibank: "/app#ind/bank", huxi: "/huxi/", jianglian: "/jianglian/" };
   let AGENTS = [], CONTENT = {}, RULES = window.DEFAULT_RULES, cleanup = [], HANDOFF = null;
 
-  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
   /* ---------- 顶栏 ---------- */
   $("#logoMk").innerHTML = I("shield");
@@ -20,9 +20,9 @@
   $("#searchIn").addEventListener("keydown", e => { if (e.key === "Enter") location.hash = "#/search?q=" + encodeURIComponent(e.target.value.trim()); });
 
   async function boot() {
-    try { AGENTS = (await api("/api/agents")).agents; } catch (e) { AGENTS = []; }
+    try { AGENTS = (await api("api/agents")).agents; } catch (e) { AGENTS = []; }
     try { RULES = await window.Core.rules(); } catch (e) { /* 用内置规则 */ }
-    try { CONTENT = await api("/api/content"); } catch (e) { CONTENT = {}; }
+    try { CONTENT = await api("api/content"); } catch (e) { CONTENT = {}; }
     window.addEventListener("hashchange", route);
     route();
   }
@@ -126,10 +126,10 @@
   /* ---------- 知识库 ---------- */
   async function kbPage(docId) {
     app.innerHTML = `<div class="page"><div class="page-h"><div><h2>知识库</h2><p class="muted">管理员上传的公开法规、政策原文，供法规学习和政策宣讲两个助手引用</p></div></div><div id="kbw"><div class="skel" style="width:50%"></div></div></div>`;
-    let docs = []; try { docs = (await api("/api/kb")).docs; } catch (e) { $("#kbw").innerHTML = `<div class="notice danger">${I("alert")}<span>知识库暂时无法访问</span></div>`; return; }
+    let docs = []; try { docs = (await api("api/kb")).docs; } catch (e) { $("#kbw").innerHTML = `<div class="notice danger">${I("alert")}<span>知识库暂时无法访问</span></div>`; return; }
     if (docId) {
       const d = docs.find(x => x.id === docId); let t = "";
-      try { t = (await api("/api/kb/" + encodeURIComponent(docId) + "/text")).text; } catch (e) { t = "无法读取"; }
+      try { t = (await api("api/kb/" + encodeURIComponent(docId) + "/text")).text; } catch (e) { t = "无法读取"; }
       $("#kbw").innerHTML = `<section class="card"><div class="card-h"><h3>${I("doc")}${esc(d ? d.name : docId)}</h3><div class="actbar"><a class="btn gold sm" href="#/a/cus-policy" data-use="${esc(docId)}">用于政策宣讲</a><a class="btn ghost sm" href="#/a/cus-law" data-use="${esc(docId)}">用于法规学习</a><a class="btn ghost sm" href="#/kb">返回列表</a></div></div><div class="card-b"><div class="kbtext">${esc(t)}</div></div></section>`;
     } else {
       $("#kbw").innerHTML = `<div class="kblist">${docs.map(d => `<div class="card kbdoc"><div class="sic">${I("doc")}</div><div><h3 style="font-size:16px">${esc(d.name)} ${d.sample ? '<span class="badge yellow">示例</span>' : ""}</h3><p class="small muted">${esc(d.ext.toUpperCase())} · ${d.chars} 字 · ${esc(String(d.uploadedAt).slice(0, 10))}</p></div>
@@ -217,7 +217,7 @@
     let mode = "paste", docs = null;
     const setMode = m => { mode = m; $$("[data-m]", el).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); $$("[data-p]", el).forEach(p => { p.hidden = p.dataset.p !== m; }); if (m === "kb" && !docs) loadDocs(); };
     async function loadDocs(sel) {
-      try { docs = (await api("/api/kb")).docs; } catch (e) { docs = []; }
+      try { docs = (await api("api/kb")).docs; } catch (e) { docs = []; }
       $("#docsel", el).innerHTML = docs.map((d, i) => `<label><input type="radio" name="kbdoc" value="${esc(d.id)}" ${(sel ? d.id === sel : i === 0) ? "checked" : ""}>${I("doc")}<span>${esc(d.name)}</span>${d.sample ? '<span class="badge yellow">示例</span>' : ""}</label>`).join("") || '<p class="muted small">知识库为空</p>';
     }
     $$("[data-m]", el).forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
@@ -227,7 +227,7 @@
       async get() {
         if (mode === "paste") { const t = $("#srcText", el).value.trim(); return { text: t, kbId: "", original: t }; }
         const c = $("input[name=kbdoc]:checked", el); if (!c) return { text: "", kbId: "", original: "" };
-        let original = ""; try { original = (await api("/api/kb/" + encodeURIComponent(c.value) + "/text")).text; } catch (e) { /* 校验时按无原文处理 */ }
+        let original = ""; try { original = (await api("api/kb/" + encodeURIComponent(c.value) + "/text")).text; } catch (e) { /* 校验时按无原文处理 */ }
         return { text: "", kbId: c.value, original };
       }
     };

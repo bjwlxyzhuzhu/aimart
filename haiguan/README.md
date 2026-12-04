@@ -2,8 +2,8 @@
 
 守住保密红线 · 只用公开材料。面向海关关员的智能体货架：合规拦截网关是入口，其余四个助手的输入都先过网关判定。
 
-- 线上地址：https://haiguan.app.tokenone.work
-- 镜像：`ghcr.io/bjwlxyzhuzhu/aimart-haiguan:latest`（推送 main 后由 GitHub Actions 自动构建）
+- 线上地址：https://aimart.app.tokenone.work/haiguan/
+- 部署：随 aimart 主镜像 `ghcr.io/bjwlxyzhuzhu/aimart:latest` 一起发布，由主站挂到子路径；也可在本目录 `node server.js` 单独运行
 - 总入口：顶栏“行业超市”回到 https://aimart.app.tokenone.work/
 
 ## 智能体
@@ -44,12 +44,11 @@ npm test
 | `LLM_API_KEY` | 模型 Key，只在服务端使用 | 空 |
 | `LLM_MODEL` | 模型名 | deepseek-chat |
 
-## Portainer 部署
+## 部署
 
-1. 首次部署前在 GitHub → Packages → aimart-haiguan → Package settings 把镜像设为 Public（或在 Portainer 配置 ghcr.io 登录）。
-2. Portainer → Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，填写 `ADMIN_PASSWORD`、`LLM_*`。
-3. 宿主机端口 8092，数据卷 `/opt/haiguan:/data`（知识库文件在 `/opt/haiguan/kb/`）。反向代理把 `haiguan.app.tokenone.work` 指到 8092。
-4. 更新：推送 main → 等 Actions 构建完成 → Stack 点 “Pull and redeploy”。
+本平台不再单独发镜像，随根目录的 aimart 主镜像一起部署，挂在 `https://aimart.app.tokenone.work/haiguan/`（管理端 `/haiguan/admin`）。
+数据在 aimart 容器的 `/data/haiguan`（宿主机即 `/opt/aibank/haiguan`）。`ADMIN_PASSWORD`、`LLM_*` 用 aimart Stack 的环境变量；不设密码时首次启动生成 `/data/haiguan/admin-initial-password.txt`。
+更新：推送 main → 等 Actions 构建 aimart 镜像 → Portainer 里对 aimart Stack 点 “Pull and redeploy”。
 
 ## 默认合规规则
 
