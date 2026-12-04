@@ -64,9 +64,9 @@ const BANK_AGENTS = [
 /* ---------------- 行业 ---------------- */
 const INDUSTRIES = [
   { id: "bank", name: "金融（银行）", short: "银行", title: "银行智能体", color: "#2f7bff", icon: "wealth", roles: ROLES, sub: "一站发现 · 一键启动 · 合规可控", tagline: "脱敏、制度问答、话术、授信辅助、财富配置、消保审查", gate: "本机脱敏" },
-  { id: "med", name: "医疗（呼吸科）", short: "呼吸科", title: "呼吸科智能体", color: "#14b8a6", icon: "med", roles: ["全部", "医生", "护士", "科研骨干"], sub: "先脱敏 · 再问AI · 医护核对", tagline: "病历脱敏、交班记录、健康宣教、出院随访、科研与课题申报", gate: "患者信息本机脱敏" },
-  { id: "customs", name: "海关", short: "海关", title: "关员智能体", color: "#f5b800", icon: "shield", roles: ["全部", "现场关员", "综合岗", "宣讲岗", "调研岗"], sub: "守住保密红线 · 只用公开材料", tagline: "合规拦截网关、法规学习、公文校对、政策宣讲、调研写作", gate: "涉密内容本机拦截" },
-  { id: "craft", name: "工匠", short: "工匠", title: "工匠智能体", color: "#84cc16", icon: "gear", roles: ["全部", "锻造", "焊接", "设备运维", "班组长"], sub: "老师傅的经验 · 人人可调用", tagline: "锻造缺陷诊断、钛焊工艺、机床故障、交接班、经验转 Skill", gate: "涉密拦截 · 客户信息脱敏", full: "https://salon.tokenone.work/jianglian/" }
+  { id: "med", name: "医疗（呼吸科）", short: "呼吸科", title: "呼吸科智能体", color: "#14b8a6", icon: "med", roles: ["全部", "医生", "护士", "科研骨干"], sub: "先脱敏 · 再问AI · 医护核对", tagline: "病历脱敏、交班记录、健康宣教、出院随访、科研与课题申报", gate: "患者信息本机脱敏", full: "https://huxi.app.tokenone.work" },
+  { id: "customs", name: "海关", short: "海关", title: "关员智能体", color: "#f5b800", icon: "shield", roles: ["全部", "现场关员", "综合岗", "宣讲岗", "调研岗"], sub: "守住保密红线 · 只用公开材料", tagline: "合规拦截网关、法规学习、公文校对、政策宣讲、调研写作", gate: "涉密内容本机拦截", full: "https://haiguan.app.tokenone.work" },
+  { id: "craft", name: "工匠", short: "工匠", title: "工匠智能体", color: "#84cc16", icon: "gear", roles: ["全部", "锻造", "焊接", "设备运维", "班组长"], sub: "老师傅的经验 · 人人可调用", tagline: "锻造缺陷诊断、钛焊工艺、机床故障、交接班、经验转 Skill", gate: "涉密拦截 · 客户信息脱敏", full: "https://jianglian.app.tokenone.work" }
 ];
 const INDM = Object.fromEntries(INDUSTRIES.map(x => [x.id, x]));
 
@@ -396,7 +396,7 @@ function Home({ ind = "bank" }) {
     <div className="wrap copy">
       <h1>${I.title}<em>超市</em></h1>
       <div className="sub">${I.sub}</div>
-      <div className="kpi"><a className="chip back" href="#home">← 全部行业</a><span className="chip c">${LIVE.filter(a => a.ind === I.id).length} 个智能体在架</span>${I.id === "bank" ? html`<span className="chip">知识库 ${s.docs.length} 份文档 · ${tags.size} 个标签</span>` : null}<span className="chip g">${I.gate}</span>${I.full ? html`<a className="chip a" href=${I.full} target="_blank" rel="noopener">匠链完整版 ↗</a>` : null}</div>
+      <div className="kpi"><a className="chip back" href="#home">← 全部行业</a><span className="chip c">${LIVE.filter(a => a.ind === I.id).length} 个智能体在架</span>${I.id === "bank" ? html`<span className="chip">知识库 ${s.docs.length} 份文档 · ${tags.size} 个标签</span>` : null}<span className="chip g">${I.gate}</span>${I.full ? html`<a className="chip a" href=${I.full} target="_blank" rel="noopener">进入完整平台 ↗</a>` : null}</div>
     </div>
     <div className="carousel" role="list" aria-label="智能体货架">
       ${list.map((a, i) => {
@@ -833,12 +833,13 @@ function Industries() {
   </section>
   <div className="wrap" style=${{ marginTop: -150, position: "relative", zIndex: 3 }}>
     <div className="inds" role="list" aria-label="选择行业">
-      ${INDUSTRIES.map((x, i) => { const list = live(x.id); return html`<a key=${x.id} role="listitem" className=${"ind" + (i === cur ? " on" : "")} style=${{ "--ac": x.color, animationDelay: i * 80 + "ms" }} href=${"#ind/" + x.id} onMouseEnter=${() => setCur(i)} onFocus=${() => setCur(i)}>
-        <div className="ih"><div className="ic"><${Icon} n=${x.icon}/></div><div><h2>${x.name}</h2><span className="small">${x.sub}</span></div></div>
+      ${INDUSTRIES.map((x, i) => { const list = live(x.id); return html`<div key=${x.id} role="listitem" className=${"ind" + (i === cur ? " on" : "")} style=${{ "--ac": x.color, animationDelay: i * 80 + "ms" }} onMouseEnter=${() => setCur(i)} onFocus=${() => setCur(i)}>
+        <div className="ih"><div className="ic"><${Icon} n=${x.icon}/></div><div><h2><a className="stretch" href=${"#ind/" + x.id}>${x.name}</a></h2><span className="small">${x.sub}</span></div></div>
         <p>${x.tagline}</p>
         <div className="mt">${list.slice(0, 4).map(a => html`<span key=${a.id} className="chip c">${a.name}</span>`)}${list.length > 4 ? html`<span className="chip">+${list.length - 4}</span>` : null}</div>
-        <div className="mf"><span className="small">${list.length} 个智能体 · ${x.gate}</span><span className="go2">进入 ›</span></div>
-      </a>`; })}
+        <div className="mf"><span className="small">${list.length} 个智能体 · ${x.gate}</span><span className="go2">在线体验 ›</span></div>
+        ${x.full ? html`<a className="full" href=${x.full} target="_blank" rel="noopener" aria-label=${"进入" + x.title + "完整平台（新窗口打开）"}>进入完整平台 ↗</a>` : null}
+      </div>`; })}
       <div className="ind soon" role="listitem"><div className="ih"><div className="ic"><${Icon} n="spark"/></div><div><h2>更多行业</h2><span className="small">教育 · 政务 · 政法 陆续上架</span></div></div><p>每个行业先过合规底座，再按岗位上架业务智能体；正式版在本单位内网私有化部署。</p></div>
     </div>
     <section className="panel" style=${{ marginTop: 22 }}>

@@ -274,6 +274,14 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .ind .mt{display:flex;gap:6px;flex-wrap:wrap}
 .ind .mf{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line);padding-top:10px}
 .ind .go2{color:#fff;font-weight:600}
+.ind{cursor:pointer}
+.ind .stretch{color:inherit;text-decoration:none}
+.ind .stretch::after{content:"";position:absolute;inset:0;border-radius:18px;z-index:1}
+.ind .stretch:focus-visible{outline:none}
+.ind:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 45%,transparent)}
+.ind .full{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:12px;background:var(--ac);color:#06101f;font-weight:700;font-size:14px;text-decoration:none;transition:filter .15s,transform .15s}
+.ind .full:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.ind .full:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ind.soon{--ac:#64748b;opacity:.7;cursor:default}
 .base3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .base3 div,.levels3 .lv{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:rgba(8,22,52,.5)}
