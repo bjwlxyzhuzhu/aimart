@@ -1,0 +1,13 @@
+{
+  "name": "huxi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "呼吸科智能体超市：先脱敏 · 再问AI · 医护核对",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "express": "^4.21.2" }
+}

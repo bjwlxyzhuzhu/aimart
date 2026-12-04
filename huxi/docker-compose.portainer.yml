@@ -1,0 +1,17 @@
+services:
+  huxi:
+    image: ghcr.io/bjwlxyzhuzhu/aibank-huxi:latest
+    container_name: huxi
+    restart: unless-stopped
+    ports:
+      - "8091:80"
+    volumes:
+      - /opt/huxi:/data
+    environment:
+      TZ: Asia/Shanghai
+      # 以下在 Portainer 里填写，四个平台保持一致
+      # ADMIN_PASSWORD:
+      # LLM_PROVIDER: tokenone
+      # LLM_BASE_URL: https://token.agentone.work/v1
+      # LLM_API_KEY:
+      # LLM_MODEL:

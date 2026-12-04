@@ -31,6 +31,18 @@
   - 自动打标签：已接入大模型时由模型按本行标签体系标注分类、标签和摘要，否则按关键词规则标注；可人工调整
 - **管理端**：按岗位开通智能体、本次演示的审计日志；`/admin` 设置模型通道与 API Key
 
+## 三个行业完整平台（子文件夹）
+
+| 目录 | 平台 | 端口 | 线上地址 | 镜像 |
+| --- | --- | --- | --- | --- |
+| `huxi/` | 呼吸科智能体超市 | 8091 | https://huxi.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aibank-huxi:latest` |
+| `haiguan/` | 关员智能体超市 | 8092 | https://haiguan.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aibank-haiguan:latest` |
+| `jianglian/` | 匠链 Web | 8093 | https://jianglian.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aibank-jianglian:latest` |
+
+每个子文件夹是独立的 Node 服务，有自己的 Dockerfile、测试和 Portainer 编排文件（`<目录>/docker-compose.portainer.yml`）。改动子文件夹后由 `.github/workflows/platforms.yml` 构建三个镜像；根目录的银行/行业超市镜像只在根目录文件变化时构建。
+
+三个平台的 `core/` 与 `public/core/` 必须逐字一致，CI 会先 `diff -r` 校验，改一处要同步三处。
+
 ## 目录
 
 | 文件 | 说明 |
