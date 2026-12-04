@@ -1,4 +1,4 @@
-/* core v1.0.0 · 通用管理端：登录、概览、模型配置、货架、合规规则、页面内容、导出。平台专属页签见 /admin-extra.js（window.ADMIN_EXTRA） */
+/* core v1.2.0 · 通用管理端：登录、概览、修改密码、后台切换、模型配置、货架、合规规则、页面内容、导出。平台专属页签见 /admin-extra.js（window.ADMIN_EXTRA） */
 (function () {
   "use strict";
   const { $, $$, esc, api, toast, modal, download } = window.Core;
@@ -10,24 +10,26 @@
     { id: "agents", name: "货架管理", render: agentsTab },
     { id: "rules", name: "合规规则", render: rulesTab },
     { id: "content", name: "页面内容", render: contentTab }
-  ].concat(window.ADMIN_EXTRA || []).concat([{ id: "export", name: "数据导出", render: exportTab }]);
+  ].concat(window.ADMIN_EXTRA || []).concat([{ id: "export", name: "数据导出", render: exportTab }, { id: "password", name: "管理员密码", render: passwordTab }]);
+  let ME = { admin: false };
 
   async function boot() {
     let me = { admin: false };
     try { me = await api("api/admin/me"); } catch (e) { /* 离线 */ }
+    ME = me;
     if (!me.admin) return login();
     shell();
   }
 
   function login() {
     root.innerHTML = `<div class="login"><form class="card" id="lf"><h1 style="font-size:20px">${esc(BRAND)} · 管理端</h1>
-      <p class="muted small">输入管理员密码。未设置环境变量 ADMIN_PASSWORD 时，首次启动会在数据目录生成 admin-initial-password.txt。</p>
+      <p class="muted small">${ME.unified ? "金融、医疗、海关、工匠四个后台共用一个管理员密码，在任一后台登录后，其他三个后台也已登录。" : "输入管理员密码。未设置环境变量 ADMIN_PASSWORD 时，首次启动会在数据目录生成 admin-initial-password.txt。"}</p>
       <label class="field"><span>密码</span><input class="input" type="password" name="pw" autocomplete="current-password" required></label>
       <p class="small" id="lerr" style="color:var(--red)" hidden></p>
       <button class="btn pri lg block">登录</button><a class="small" href="./">返回首页</a></form></div>`;
     $("#lf").addEventListener("submit", async e => {
       e.preventDefault(); const err = $("#lerr");
-      try { await api("api/admin/login", { body: { password: e.target.pw.value } }); shell(); }
+      try { await api("api/admin/login", { body: { password: e.target.pw.value } }); boot(); }
       catch (x) { err.hidden = false; err.textContent = x.message; }
     });
   }
@@ -35,7 +37,7 @@
   function shell() {
     root.innerHTML = `<div class="adm"><nav class="adm-side"><div class="logo">${esc(BRAND)}<span class="badge brand">管理</span></div>
       ${TABS.map(t => `<button data-tab="${t.id}">${esc(t.name)}</button>`).join("")}
-      <div style="flex:1"></div><a class="btn ghost sm" href="./">返回前台</a><button class="btn ghost sm" id="logout" style="margin-top:6px">退出登录</button></nav>
+      <div style="flex:1"></div>${(ME.consoles || []).length ? `<div class="muted small" style="margin:10px 0 4px">切换后台</div>${ME.consoles.map(c => (cur => `<a class="btn ${cur ? "pri" : "ghost"} sm" style="margin-bottom:4px" href="${esc(c.href)}"${cur ? ' aria-current="page"' : ""}>${esc(c.name)}</a>`)(location.pathname.replace(/\/$/, "") === c.href)).join("")}<div style="height:8px"></div>` : ""}<a class="btn ghost sm" href="./">返回前台</a><button class="btn ghost sm" id="logout" style="margin-top:6px">退出登录</button></nav>
       <main class="adm-main" id="pane"></main></div>`;
     $$("[data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
     $("#logout").addEventListener("click", async () => { await api("api/admin/logout", { body: {} }); location.reload(); });
@@ -48,6 +50,23 @@
     const pane = $("#pane"); pane.innerHTML = `<h1>${esc(t.name)}</h1><div class="skel" style="width:60%"></div>`;
     try { await t.render(pane, window.Core); }
     catch (e) { if (e.status === 401) return login(); pane.innerHTML = `<h1>${esc(t.name)}</h1><div class="notice danger">${esc(e.message)}</div>`; }
+  }
+
+  /* ---------- 管理员密码 ---------- */
+  function passwordTab(p) {
+    p.innerHTML = `<h1>管理员密码</h1>
+      <div class="notice"><span>${ME.unified ? "这是金融、医疗、海关、工匠四个后台共用的密码，在这里改一次，四个后台同时生效；改完后其他设备上的登录会退出。" : "修改后新密码以散列形式保存在数据目录，替代环境变量 ADMIN_PASSWORD 和初始密码。"}</span></div>
+      <form class="card" id="pwf" style="max-width:420px;padding:20px;display:grid;gap:12px;margin-top:14px">
+        <label class="field"><span>原密码</span><input class="input" type="password" name="old" autocomplete="current-password" required></label>
+        <label class="field"><span>新密码（至少 8 位）</span><input class="input" type="password" name="pw" autocomplete="new-password" minlength="8" required></label>
+        <label class="field"><span>再输一次新密码</span><input class="input" type="password" name="pw2" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn pri">修改密码</button></form>`;
+    $("#pwf").addEventListener("submit", async e => {
+      e.preventDefault(); const f = e.target;
+      if (f.pw.value !== f.pw2.value) return toast("两次输入的新密码不一致");
+      try { await api("api/admin/password", { body: { old: f.old.value, password: f.pw.value } }); f.reset(); toast("密码已修改"); }
+      catch (x) { toast(x.message); }
+    });
   }
 
   /* ---------- 概览 ---------- */

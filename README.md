@@ -43,7 +43,7 @@
 | `haiguan/` | 关员智能体超市 | https://aimart.app.tokenone.work/haiguan/ （管理端 `/haiguan/admin`） | `/data/haiguan` |
 | `jianglian/` | 匠链 Web | https://aimart.app.tokenone.work/jianglian/ （管理端 `/jianglian/admin`） | `/data/jianglian` |
 
-三个平台的完整代码都在各自子文件夹里，随 aimart 主镜像一起打包，由 `server.js` 挂到对应子路径，不需要单独的容器、端口或域名。管理端密码统一取环境变量 `ADMIN_PASSWORD`（不设置时各自生成初始密码，见 `/data/<平台>/admin-initial-password.txt`）；模型通道取 `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，也可在各平台管理端单独配置。
+三个平台的完整代码都在各自子文件夹里，随 aimart 主镜像一起打包，由 `server.js` 挂到对应子路径，不需要单独的容器、端口或域名。四个后台（`/admin`、`/huxi/admin`、`/haiguan/admin`、`/jianglian/admin`）共用一个管理员密码和登录状态，登录任一后台即可直接进入其余三个，侧栏/顶栏可互相切换；密码在任一后台的“管理员密码”处修改，四处同时生效（初始密码取 `ADMIN_PASSWORD`，不设置则随机生成到 `/data/admin-initial-password.txt`）。模型通道取 `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，也可在各平台管理端单独配置。
 
 前端资源一律用相对路径，所以每个子文件夹仍可单独运行（`cd huxi && node server.js`）。
 

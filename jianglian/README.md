@@ -63,7 +63,7 @@ npm test
 ## 部署
 
 本平台不再单独发镜像，随根目录的 aimart 主镜像一起部署，挂在 `https://aimart.app.tokenone.work/jianglian/`（管理端 `/jianglian/admin`）。
-数据在 aimart 容器的 `/data/jianglian`（宿主机即 `/opt/aibank/jianglian`）。`ADMIN_PASSWORD`、`LLM_*` 用 aimart Stack 的环境变量；不设密码时首次启动生成 `/data/jianglian/admin-initial-password.txt`。
+数据在 aimart 容器的 `/data/jianglian`（宿主机即 `/opt/aibank/jianglian`）。管理员登录与金融、医疗、海关、工匠另外三个后台统一：同一个密码、登录一处四处通用，登录后在“管理员密码”页签修改。`LLM_*` 用 aimart Stack 的环境变量。单独运行时用本平台自己的密码，同样可在后台修改。
 更新：推送 main → 等 Actions 构建 aimart 镜像 → Portainer 里对 aimart Stack 点 “Pull and redeploy”。
 
 ## 目录

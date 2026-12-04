@@ -22,6 +22,46 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 /* ---------- 三个行业完整平台：挂在子路径 /huxi/ /haiguan/ /jianglian/ ----------
    每个平台仍是自己的 Express 应用（子文件夹里的完整代码），数据各放 DATA_DIR/<平台>。
    平台读 DATA_DIR 是在加载时，所以按顺序临时设置环境变量再加载，加载完恢复。 */
+/* ---------- 统一管理员登录：银行后台 /admin 与三个平台的 /<平台>/admin 共用一个密码、一个登录状态 ---------- */
+const LOCK = new Map(); // ip -> { n, until }
+const AUTH = {
+  unified: true,
+  fromEnv: () => !!process.env.ADMIN_PASSWORD && !config.adminChanged,
+  isAdmin: req => isAdmin(req),
+  // 与平台 core 的 checkPassword 返回格式一致；连错 5 次锁 15 分钟
+  check(ip, pw) {
+    const f = LOCK.get(ip) || { n: 0, until: 0 };
+    if (f.until > Date.now()) return { ok: false, status: 429, error: "连续输错 5 次，已锁定，请 " + Math.ceil((f.until - Date.now()) / 60000) + " 分钟后再试", code: "LOCKED" };
+    if (pw && checkPassword(pw, config.admin)) { LOCK.delete(ip); return { ok: true }; }
+    f.n++; if (f.n >= 5) { f.until = Date.now() + 15 * 60e3; f.n = 0; } LOCK.set(ip, f);
+    return { ok: false, status: 401, error: f.until > Date.now() ? "连续输错 5 次，已锁定 15 分钟" : "密码不正确", code: "BAD_PASSWORD" };
+  },
+  login(req, res) {
+    const t = crypto.randomBytes(24).toString("base64url"); sessions.set(t, Date.now() + SESSION_MS);
+    const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
+    res.setHeader("Set-Cookie", `aibank_admin=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}${secure}`);
+  },
+  logout(req, res) { sessions.delete(getCookie(req, "aibank_admin")); res.setHeader("Set-Cookie", "aibank_admin=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"); },
+  change(req, oldPw, newPw) {
+    if (!checkPassword(String(oldPw || ""), config.admin)) return { ok: false, status: 400, error: "原密码不正确" };
+    const npw = String(newPw || "");
+    if (npw.length < 8) return { ok: false, status: 400, error: "新密码至少8位" };
+    if (npw.length > 128) return { ok: false, status: 400, error: "新密码太长" };
+    config.admin = hashPassword(npw); config.adminChanged = true; saveConfig();
+    // 改密后其他设备上的登录全部失效，只保留当前这次
+    const cur = getCookie(req, "aibank_admin"); for (const k of [...sessions.keys()]) if (k !== cur) sessions.delete(k);
+    fs.rm(path.join(DATA_DIR, "admin-initial-password.txt"), { force: true }, () => {});
+    return { ok: true };
+  },
+  // 后台导航：四个后台互相跳转
+  consoles: [
+    { id: "bank", name: "金融 · 银行", href: "/admin" },
+    { id: "huxi", name: "医疗 · 呼吸科", href: "/huxi/admin" },
+    { id: "haiguan", name: "海关", href: "/haiguan/admin" },
+    { id: "jianglian", name: "工匠 · 匠链", href: "/jianglian/admin" }
+  ]
+};
+
 const PLATFORMS = [];
 for (const id of ["huxi", "haiguan", "jianglian"]) {
   const dir = path.join(ROOT, id);
@@ -31,7 +71,7 @@ for (const id of ["huxi", "haiguan", "jianglian"]) {
   try {
     const P = require(path.join(dir, "server.js"));
     const { createApp } = require(path.join(dir, "core", "app.js"));
-    PLATFORMS.push({ id, base: "/" + id, app: createApp(P) });
+    PLATFORMS.push({ id, base: "/" + id, app: createApp(Object.assign({}, P, { auth: AUTH })) });
   } catch (e) { console.error(`[aimart] 平台 ${id} 加载失败：`, e.message); }
   finally { if (keep === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = keep; }
 }
@@ -209,13 +249,13 @@ function publicConfig() {
 async function admin(req, res, url) {
   const route = req.method + " " + url.pathname;
   if (route === "POST /api/admin/login") {
-    if (limited("login:" + clientIp(req), 8, 600e3)) return sendJSON(res, 429, { error: "尝试次数过多，请10分钟后再试" });
     const b = await readBody(req, 4e3);
-    if (!checkPassword(b.password || "", config.admin)) return sendJSON(res, 401, { error: "密码不正确" });
-    const t = crypto.randomBytes(24).toString("base64url"); sessions.set(t, Date.now() + SESSION_MS);
-    return sendJSON(res, 200, { ok: true }, { "Set-Cookie": `aibank_admin=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}` });
+    const r = AUTH.check(clientIp(req), b.password || "");
+    if (!r.ok) return sendJSON(res, r.status, { error: r.error, code: r.code });
+    AUTH.login(req, res); return sendJSON(res, 200, { ok: true });
   }
-  if (route === "POST /api/admin/logout") { sessions.delete(getCookie(req, "aibank_admin")); return sendJSON(res, 200, { ok: true }, { "Set-Cookie": "aibank_admin=; Path=/; Max-Age=0" }); }
+  if (route === "POST /api/admin/logout") { AUTH.logout(req, res); return sendJSON(res, 200, { ok: true }); }
+  if (route === "GET /api/admin/me") return sendJSON(res, 200, { admin: isAdmin(req), unified: true, passwordFromEnv: AUTH.fromEnv(), consoles: AUTH.consoles });
   if (!isAdmin(req)) return sendJSON(res, 401, { error: "请先登录" });
   if (route === "GET /api/admin/config") return sendJSON(res, 200, publicConfig());
   if (route === "PUT /api/admin/config") {
@@ -243,12 +283,8 @@ async function admin(req, res, url) {
   }
   if (route === "POST /api/admin/password") {
     const b = await readBody(req, 4e3);
-    if (!checkPassword(b.old || "", config.admin)) return sendJSON(res, 400, { error: "原密码不正确" });
-    const npw = String(b.password || b.new || "");
-    if (npw.length < 8) return sendJSON(res, 400, { error: "新密码至少8位" });
-    config.admin = hashPassword(npw); saveConfig();
-    fs.rm(path.join(DATA_DIR, "admin-initial-password.txt"), { force: true }, () => {});
-    return sendJSON(res, 200, { ok: true });
+    const r = AUTH.change(req, b.old, b.password || b.new);
+    return r.ok ? sendJSON(res, 200, { ok: true }) : sendJSON(res, r.status, { error: r.error });
   }
   return sendJSON(res, 404, { error: "接口不存在" });
 }

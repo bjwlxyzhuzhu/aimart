@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>后台设置 · 银行智能体超市</title>
+<title>后台设置 · 行业智能体超市</title>
 <style>
 :root{--bg:#EEF1EF;--paper:#fff;--ink:#13293D;--muted:#4A5F6B;--line:#C9D3D1;--green:#1F6E5A;--seal:#8E2B1F;--sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6}
 header{background:var(--ink);color:#EEF1EF;padding:14px max(16px,env(safe-area-inset-left))}
 header b{font-size:18px}header a{color:#9FB3BD;margin-left:14px;font-size:14px}
+.consoles{display:flex;flex-wrap:wrap;gap:4px 0;margin-top:6px}.consoles a{margin:0 14px 0 0;color:#C9D6DC}.consoles a[aria-current]{color:#fff;font-weight:600;text-decoration:none}
 main{max-width:720px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:18px}
 section{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:12px}
 h2{margin:0;font-size:17px}label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
@@ -21,11 +22,11 @@ button.primary{background:var(--green);border-color:var(--green);color:#fff}
 </style>
 </head>
 <body>
-<header><b>银行智能体超市 · 后台设置</b><a href="./">返回演示</a></header>
+<header><b>行业智能体超市 · 后台设置</b><a href="/app">返回演示</a><nav class="consoles" aria-label="切换后台"><a href="/admin" aria-current="true">金融 · 银行</a><a href="/huxi/admin">医疗 · 呼吸科</a><a href="/haiguan/admin">海关</a><a href="/jianglian/admin">工匠 · 匠链</a></nav></header>
 <main>
   <section id="login"><h2>管理员登录</h2>
     <label>密码<input type="password" id="pw" autocomplete="current-password"></label>
-    <div class="row"><button class="primary" type="button" id="loginBtn">登录</button><span class="small">初始密码见容器日志或数据目录下的 admin-initial-password.txt，也可用环境变量 ADMIN_PASSWORD 指定。</span></div>
+    <div class="row"><button class="primary" type="button" id="loginBtn">登录</button><span class="small">金融、医疗、海关、工匠四个后台共用这一个密码，登录后四个后台都可直接进入。初始密码见容器日志或数据目录下的 admin-initial-password.txt，也可用环境变量 ADMIN_PASSWORD 指定。</span></div>
     <div id="loginMsg"></div></section>
 
   <section id="cfg" hidden><h2>大模型接入</h2>
@@ -39,8 +40,10 @@ button.primary{background:var(--green);border-color:var(--green);color:#fff}
     <div id="cfgMsg"></div></section>
 
   <section id="pwd" hidden><h2>修改管理员密码</h2>
+    <p class="small" style="margin:0">这是四个后台共用的密码，改一次四个后台同时生效；改完后其他设备上的登录会退出。</p>
     <label>原密码<input type="password" id="old" autocomplete="current-password"></label>
     <label>新密码（至少 8 位）<input type="password" id="new" autocomplete="new-password"></label>
+    <label>再输一次新密码<input type="password" id="new2" autocomplete="new-password"></label>
     <div class="row"><button type="button" id="pwdBtn">修改密码</button></div><div id="pwdMsg"></div></section>
 </main>
 <script>
@@ -56,7 +59,7 @@ $("#pw").onkeydown = e => { if (e.key === "Enter") $("#loginBtn").click(); };
 $("#saveBtn").onclick = async () => { try { await api("api/admin/config", { method: "PUT", body: JSON.stringify({ provider: $("#provider").value, connection: $("#conn").value, baseUrl: $("#baseUrl").value, apiKey: $("#apiKey").value, model: $("#model").value, dailyLimit: $("#daily").value }) }); $("#conn").value = ""; await loadCfg(); show($("#cfgMsg"), true, "已保存并启用"); } catch (e) { show($("#cfgMsg"), false, e.message); } };
 $("#testBtn").onclick = async () => { show($("#cfgMsg"), true, "正在测试…"); try { const j = await api("api/admin/test", { method: "POST" }); show($("#cfgMsg"), true, "连接成功：" + (j.reply || "")); } catch (e) { show($("#cfgMsg"), false, e.message); } };
 $("#clearBtn").onclick = async () => { try { await api("api/admin/config", { method: "PUT", body: JSON.stringify({ provider: $("#provider").value, clearKey: true }) }); await loadCfg(); show($("#cfgMsg"), true, "已清除该通道的 Key"); } catch (e) { show($("#cfgMsg"), false, e.message); } };
-$("#pwdBtn").onclick = async () => { try { await api("api/admin/password", { method: "POST", body: JSON.stringify({ old: $("#old").value, new: $("#new").value }) }); show($("#pwdMsg"), true, "密码已修改"); } catch (e) { show($("#pwdMsg"), false, e.message); } };
+$("#pwdBtn").onclick = async () => { if ($("#new").value !== $("#new2").value) return show($("#pwdMsg"), false, "两次输入的新密码不一致"); try { await api("api/admin/password", { method: "POST", body: JSON.stringify({ old: $("#old").value, new: $("#new").value }) }); $("#old").value = $("#new").value = $("#new2").value = ""; show($("#pwdMsg"), true, "密码已修改，四个后台同时生效"); } catch (e) { show($("#pwdMsg"), false, e.message); } };
 api("api/admin/config").then(r => { data = r; loadCfg(); }).catch(() => {});
 </script>
 </body>

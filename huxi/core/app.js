@@ -8,7 +8,7 @@ const gate = require("./gate");
 const stats = require("./stats");
 const admin = require("./admin");
 
-const CORE_VERSION = "1.1.0";
+const CORE_VERSION = "1.2.0";
 const PUB_FIELDS = ["id", "name", "sub", "desc", "roles", "icon", "layout", "order", "online", "featured", "author", "version", "tags", "custom"];
 
 /** 智能体登记表：代码里的定义（含规则版兜底）+ /data/agents.json 里的上架状态、排序、提示词覆盖 */
@@ -81,7 +81,7 @@ function createApp(P) {
   }
   setInterval(() => { const now = Date.now(); for (const [k, v] of HITS) if (!v.some(t => now - t < 3600e3)) HITS.delete(k); }, 600e3).unref();
 
-  const ctx = { id: P.id, name: P.name, agents, clientIp, limited, store, llm, gate, stats, admin, contentDefault: P.content || {}, publicDir: PUBLIC_DIR };
+  const ctx = { id: P.id, name: P.name, agents, clientIp, limited, store, llm, gate, stats, admin, contentDefault: P.content || {}, publicDir: PUBLIC_DIR, auth: P.auth || null };
 
   app.get("/api/health", (req, res) => res.json({ ok: true, platform: P.id, name: P.name, version: P.version, core: CORE_VERSION, llm: llm.configured(), model: llm.configured() ? llm.effective().model : "", time: new Date().toISOString() }));
   app.get("/api/agents", (req, res) => res.json({ agents: agents.list(false) }));
