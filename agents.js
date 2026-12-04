@@ -227,4 +227,7 @@ ${rules}`,
   }
 };
 
+/* 医疗（呼吸科）、海关、工匠：与银行共用同一模型通道与管理员账号 */
+Object.assign(AGENTS, require("./industries").IND_AGENTS);
+
 module.exports = { AGENTS, KB };

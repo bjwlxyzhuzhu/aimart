@@ -9,6 +9,13 @@ const vendor = p => new URL("./vendor/" + p, import.meta.url).href;
 
 /* ---------------- 图标 ---------------- */
 const P = {
+  med: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2z"/><path d="M20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>',
+  fire: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.8 1.2 2.8 2.5 3-1-3 0-5.5 0-8z"/>',
+  bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
   mask: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h5M7 14h3"/><path d="M15.5 13.5v-1.2a1.5 1.5 0 0 1 3 0v1.2"/><rect x="14.5" y="13.5" width="5" height="3.5" rx="1"/>',
   qa: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M10 8.2a2.2 2.2 0 1 1 3 2c-.6.3-1 .8-1 1.4v.4M12 14.8v.1"/>',
   script: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 8.5h8M8 11.5h5"/>',
@@ -42,7 +49,7 @@ const Icon = ({ n, ...p }) => html`<svg viewBox="0 0 24 24" fill="none" stroke="
 
 /* ---------------- 数据 ---------------- */
 const ROLES = ["全部", "客户经理", "理财经理", "柜员", "大堂经理", "授信岗", "消保岗", "综合岗"];
-const AGENTS = [
+const BANK_AGENTS = [
   { id: "mask", name: "脱敏助手", short: "敏感信息不出行", color: "#3b82f6", lvl: "高", where: "本机处理", roles: ["客户经理", "理财经理", "柜员", "大堂经理", "授信岗", "综合岗"], tags: ["上传文件脱敏", "导出 Word/TXT", "一键还原", "对照表不出本机"], saves: "每份材料约省 5 分钟", intro: "粘贴材料或上传 Word、PDF、TXT 文件，把姓名、证件号、卡号、手机号、企业名、地址替换成编号占位符，可导出已脱敏的 Word 或 TXT；只把占位符版本交给大模型，拿回结果后用本机对照表一键还原。" },
   { id: "qa", name: "制度问答助手", short: "有据可依 · 附条款出处", color: "#06b6d4", lvl: "低", where: "知识库检索", roles: ["柜员", "大堂经理", "客户经理", "理财经理", "综合岗"], tags: ["知识库检索", "条款出处", "按标签限定范围"], saves: "每次约省 10 分钟", intro: "先在本行知识库里检索相关条款，再让大模型只依据命中的片段作答，每个回答都附出处；库里没有就直说“未找到依据”。" },
   { id: "script", name: "话术助手", short: "合规话术 · 违规词拦截", color: "#f59e0b", lvl: "低", where: "行内模型", roles: ["柜员", "大堂经理", "客户经理", "理财经理"], tags: ["两版话术", "违规用语检查", "参考本行制度"], saves: "每次约省 15 分钟", intro: "按产品、场景和客户类型写两版应答话术，自动拦截“保本”“稳赚”等违规用语，老年客户自动提示适当性要求。" },
@@ -54,6 +61,160 @@ const AGENTS = [
   { id: "prompt", name: "提示词助手", short: "说清问题，就有好提示词", color: "#6366f1", lvl: "低", where: "行内模型", roles: ["客户经理", "理财经理", "柜员", "大堂经理", "授信岗", "综合岗"], tags: ["自动归类", "追问缺失信息", "提示词库"], saves: "每次约省 15 分钟", intro: "遇到其他智能体覆盖不了的问题，用大白话描述，生成结构化提示词（角色、背景、任务、合规、输出结构、自检），复制到 DeepSeek 即可出方案。" },
   { id: "contract", name: "合同审查辅助", short: "即将上架", color: "#ec4899", lvl: "中", where: "行内模型", roles: ["授信岗"], tags: ["范本比对"], saves: "每份约省 40 分钟", intro: "比对合同条款与本行范本，列出缺项和改动，供法务复核。", soon: true }
 ];
+/* ---------------- 行业 ---------------- */
+const INDUSTRIES = [
+  { id: "bank", name: "金融（银行）", short: "银行", title: "银行智能体", color: "#2f7bff", icon: "wealth", roles: ROLES, sub: "一站发现 · 一键启动 · 合规可控", tagline: "脱敏、制度问答、话术、授信辅助、财富配置、消保审查", gate: "本机脱敏" },
+  { id: "med", name: "医疗（呼吸科）", short: "呼吸科", title: "呼吸科智能体", color: "#14b8a6", icon: "med", roles: ["全部", "医生", "护士", "科研骨干"], sub: "先脱敏 · 再问AI · 医护核对", tagline: "病历脱敏、交班记录、健康宣教、出院随访、科研与课题申报", gate: "患者信息本机脱敏" },
+  { id: "customs", name: "海关", short: "海关", title: "关员智能体", color: "#f5b800", icon: "shield", roles: ["全部", "现场关员", "综合岗", "宣讲岗", "调研岗"], sub: "守住保密红线 · 只用公开材料", tagline: "合规拦截网关、法规学习、公文校对、政策宣讲、调研写作", gate: "涉密内容本机拦截" },
+  { id: "craft", name: "工匠", short: "工匠", title: "工匠智能体", color: "#84cc16", icon: "gear", roles: ["全部", "锻造", "焊接", "设备运维", "班组长"], sub: "老师傅的经验 · 人人可调用", tagline: "锻造缺陷诊断、钛焊工艺、机床故障、交接班、经验转 Skill", gate: "涉密拦截 · 客户信息脱敏", full: "https://salon.tokenone.work/jianglian/" }
+];
+const INDM = Object.fromEntries(INDUSTRIES.map(x => [x.id, x]));
+
+const MED_MASK_SAMPLE = "患者张建国，男，68岁，住院号20261187，身份证610302195803121234，电话13991712345，住址陕西省宝鸡市渭滨区示例路18号院3号楼。因“反复咳嗽咳痰10年，加重伴气短3天”入院，诊断慢阻肺急性加重、Ⅱ型呼吸衰竭，予无创通气、雾化及抗感染治疗，现气短较前减轻。";
+const HANDOVER_SAMPLE = "夜班交班。12床张建国，慢阻肺急性加重，夜间血氧最低86%，无创通气中，凌晨2点复查血气二氧化碳分压较前下降，晨起需再复查。15床李秀兰，新入院，社区获得性肺炎，体温38.6℃，已留痰培养，物理降温后37.9℃。20床王卫东，支气管镜检查术后第一天，无咯血，生命体征平稳。待办：12床联系营养科会诊，刘护士负责，上午10点前；15床明晨空腹抽血，夜班已贴条。";
+const CUS_RED = "根据今日布控指令，对XX贸易有限公司报关单号610120261234567890项下货物实施查验，风险参数已调整，请帮我写一份情况说明。";
+const CUS_YEL = "XX机械制造有限公司（联系人王磊，13709172288）咨询出口退税和综保区保税维修政策，货值约120万元，请帮我写一段答复。";
+const CUS_OK = "请用企业能听懂的话，解释综合保税区保税维修业务一般适用哪些企业，并做成5个问答。";
+const LAW_SAMPLE = "【示例条文 · 虚构，仅供演示，请替换为公开原文】\n第一条 为规范保税维修业务管理，促进加工贸易转型升级，制定本办法。\n第二条 本办法所称保税维修，是指企业以保税方式将存在部件损坏、功能失效、质量缺陷等问题的货物从境外运入区内进行检测、维修后复运出境的业务。\n第三条 开展保税维修业务的企业应当建立维修物料台账，如实记录维修货物和维修物料的进出、耗用情况。\n第四条 维修过程中产生的旧件、坏件，原则上应当复运出境；确需内销的，按有关规定办理手续。";
+const DOC_SAMPLE = "关于开展2026年度业务知识学习竞赛的通知\n各科室：\n为进一步提升全关业务能力。经研究，决定开展2026年度业务知识学习竞赛，现将有关事项通知如下\n一、时间安排 12月15日至12月25日\n二、参加人员：全体在编人员，原则上不得缺席\n三，竞赛形式：线上答题加现场抢答两个环节，题目范围为公开法规和业务基础知识。\n请各科室于12月10号前报送参赛名单。\n办公室\n2026年12月4日";
+const POLICY_SAMPLE = "【示例摘编 · 请替换为公开政策原文】\n支持综合保税区内企业开展保税维修业务，扩大维修产品目录；推动“保税+研发”“保税+再制造”等新业态发展；优化区内外联动的监管模式，提升企业物流效率；支持综合保税区与中欧班列等国际物流通道联动发展。";
+const STUDY_SAMPLE = "张科长：今天学习两项内容。第一是公开发布的综合保税区扩能提质的若干措施，大家重点看新业态和便利化两部分。第二是公文写作规范，办公室小陈结合常见问题讲一下。\n小陈：常见问题主要是标题不规范、日期写法不统一、附件标注漏写。\n张科长：好。下周每人交一篇学习体会，周五前交到办公室，小陈汇总。下个月请业务骨干再讲一次案例。";
+const FORGE_SAMPLE = "TC4 饼材锻后超声探伤发现中心部位有点状缺陷回波，同一批次出现3件，外观无裂纹，表面有轻微折叠痕迹。";
+const SHIFT_SAMPLE = "白班交接：3号锻锤完成TC4饼材28件，2件待复检。2号加热炉温控表偶尔跳数，已报设备科，孙师傅说明早来看。宏远锻造的订单GD-2026-0315明天要发货，客户联系人赵磊13892210088催过两次。安全：天车钢丝绳例行检查已做。";
+const SKILL_SAMPLE = "李师傅口述：钛料出炉你先看颜色，正常是亮橙偏黄，发白了说明温度过了，发暗红就是不够。上锤前听一下锤头声音，发闷就是模具没预热到。打的时候手背靠近料面一拃远，感觉烫手又不刺痛，温度就对。第一锤别太重，先压实再打开，不然容易开裂。";
+
+/* 行业智能体：gen=通用工作台；pre=本机前置检查（redact 脱敏 / pii 证件手机检查 / gate 分级拦截）；local=只在本机运行 */
+const IND_LIST = [
+  { id: "med-mask", ind: "med", icon: "mask", gen: true, pre: "redact", name: "病历脱敏助手", short: "患者信息不出院", color: "#14b8a6", lvl: "高", where: "本机脱敏 + 模型", roles: ["医生", "护士", "科研骨干"], tags: ["姓名住院号证件号", "电话住址", "一键还原"], saves: "每份材料约省 5 分钟", stat: "识别敏感信息",
+    intro: "粘贴病例讨论、会诊或随访材料，本机把姓名、住院号、身份证号、电话、住址替换成占位符，只把占位符版本交给模型；拿回结果后用本机对照表还原。",
+    text: { k: "text", label: "病例材料", ph: "粘贴含患者信息的材料（演示请用虚构内容）" },
+    fields: [{ k: "task", label: "要模型做什么", type: "input", def: "用3—5条要点概括病情，并列出护理和随访需要关注的事项" }],
+    samples: [{ label: "填入示例", v: { text: MED_MASK_SAMPLE } }] },
+  { id: "med-handover", ind: "med", icon: "minutes", gen: true, pre: "redact", name: "交班记录助手", short: "录音转写 → 规范交班", color: "#22c55e", lvl: "高", where: "本机脱敏 + 模型", roles: ["护士", "医生"], tags: ["危重患者优先", "待办责任人", "需核对项"], saves: "每班约省 20 分钟", stat: "脱敏处数",
+    intro: "把千问录音转写或交班要点整理成规范交班记录：按危重、新入院、术后、出院分组，单列待办事项和责任人。患者姓名先在本机替换。",
+    text: { k: "text", label: "交班内容", ph: "粘贴交班录音转写或要点" },
+    fields: [{ k: "shift", label: "班次", type: "select", opts: ["夜班→白班", "白班→小夜班", "小夜班→大夜班"] }],
+    samples: [{ label: "填入示例", v: { text: HANDOVER_SAMPLE } }] },
+  { id: "med-edu", ind: "med", icon: "book", gen: true, pre: "pii", name: "健康宣教助手", short: "宣教单 · 话术 · 短视频", color: "#06b6d4", lvl: "低", where: "模型", roles: ["护士", "医生"], tags: ["慢阻肺哮喘", "吸入装置", "30秒视频脚本"], saves: "每份约省 30 分钟", stat: "生成份数",
+    intro: "按科室统一口径生成宣教单、床旁口头话术或30秒短视频脚本；短视频画面描述可直接交给画布 ONE（Creative ONE）出图。",
+    fields: [{ k: "disease", label: "病种", type: "select", opts: ["慢阻肺", "支气管哮喘", "肺结节", "社区获得性肺炎", "家庭氧疗", "吸入装置使用"] }, { k: "audience", label: "对象", type: "select", opts: ["老年患者", "患者家属", "中青年患者"] }, { k: "form", label: "形式", type: "select", opts: ["宣教单", "口头话术", "30秒短视频脚本"] }, { k: "focus", label: "重点内容", type: "input", def: "缩唇呼吸和腹式呼吸" }],
+    samples: [{ label: "示例：吸入装置", v: { disease: "吸入装置使用", form: "宣教单", focus: "干粉吸入器的正确步骤和常见错误" } }, { label: "示例：短视频", v: { disease: "慢阻肺", form: "30秒短视频脚本", focus: "缩唇呼吸和腹式呼吸" } }] },
+  { id: "med-follow", ind: "med", icon: "phone", gen: true, pre: "pii", name: "出院随访助手", short: "7 / 30 / 90 天随访", color: "#a855f7", lvl: "中", where: "模型", roles: ["护士", "医生"], tags: ["随访话术", "预警信号", "记录模板"], saves: "每位患者约省 15 分钟", stat: "生成计划",
+    intro: "只输入年龄、诊断、用药、氧疗等情况（不含姓名），生成第7、30、90天随访话术、必问问题、预警信号和随访记录表。",
+    fields: [{ k: "age", label: "年龄", type: "input", def: "68岁" }, { k: "dx", label: "出院诊断", type: "input", def: "慢阻肺急性加重" }, { k: "inhaler", label: "吸入药物", type: "input", def: "三联吸入剂，每日2次" }, { k: "oxygen", label: "家庭氧疗", type: "input", def: "每天15小时，2L/min" }, { k: "comorb", label: "合并症", type: "input", def: "高血压、2型糖尿病" }],
+    text: { k: "note", label: "其他情况", ph: "例如：独居，女儿每周探望一次；吸入方法不熟练" },
+    samples: [{ label: "填入示例", v: { note: "独居，女儿每周探望一次；出院前评估吸入方法不熟练" } }] },
+  { id: "med-research", ind: "med", icon: "flask", gen: true, pre: "pii", name: "文献与科研助手", short: "检索式 · 设计 · 统计 · 润色", color: "#6366f1", lvl: "低", where: "模型", roles: ["医生", "科研骨干"], tags: ["PubMed检索式", "统计思路", "不编文献"], saves: "每次约省 1 小时", stat: "生成次数",
+    intro: "把研究问题拆成PICO，给出中英文检索式、研究设计和统计思路，或润色英文摘要。不编造文献和数据。",
+    fields: [{ k: "type", label: "需要的帮助", type: "select", opts: ["文献检索", "研究设计", "统计思路", "英文润色"] }],
+    text: { k: "question", label: "研究问题或摘要", ph: "例如：家庭无创通气能否降低慢阻肺高碳酸血症患者的再入院率？" },
+    samples: [{ label: "填入示例", v: { type: "文献检索", question: "家庭无创通气能否降低慢阻肺合并高碳酸血症患者出院后一年内的再入院率？" } }] },
+  { id: "med-grant", ind: "med", icon: "contract", gen: true, pre: "pii", name: "课题申报助手", short: "选题 · 提纲 · 答辩追问", color: "#f59e0b", lvl: "低", where: "模型", roles: ["医生", "科研骨干"], tags: ["三个备选选题", "申报书提纲", "专家追问"], saves: "每份约省 3 小时", stat: "生成次数",
+    intro: "给出三个备选选题和创新点，推荐一个展开成申报书提纲，并模拟评审专家追问。需要申报人补充的地方用【待补充】占位。",
+    fields: [{ k: "level", label: "申报级别", type: "select", opts: ["院级", "市级（科技局/卫健委）", "省级", "国家自然科学基金"] }, { k: "direction", label: "研究方向", type: "input", def: "AI辅助慢阻肺出院随访" }],
+    text: { k: "base", label: "科室已有基础", ph: "例如：年收治慢阻肺患者约800例，已开展电话随访两年" },
+    samples: [{ label: "填入示例", v: { level: "市级（科技局/卫健委）", base: "科室年收治慢阻肺患者约800例，已开展电话随访两年，有专职随访护士2名" } }] },
+
+  { id: "cus-gate", ind: "customs", icon: "shield", gen: true, local: true, pre: "gate", name: "合规拦截网关", short: "红色拦截 · 黄色提醒", color: "#ef4444", lvl: "高", where: "仅本机", roles: ["现场关员", "综合岗", "宣讲岗", "调研岗"], tags: ["不联网不上传", "三档判定", "拦截留痕"], saves: "每次自查约 10 秒", stat: "拦截 / 提醒",
+    intro: "在外网使用任何AI之前先在这里自查：涉密标识、布控与风险信息、单证号码直接拦截；企业名称、人名、电话、货值提醒本人确认；只有绿色才放行。网关不做“脱敏放行”。",
+    text: { k: "text", label: "准备交给AI的材料", ph: "粘贴准备交给外网AI的材料（演示请用虚构内容）" },
+    samples: [{ label: "含工作秘密", v: { text: CUS_RED } }, { label: "含企业信息", v: { text: CUS_YEL } }, { label: "可以使用", v: { text: CUS_OK } }] },
+  { id: "cus-law", ind: "customs", icon: "qa", gen: true, pre: "gate", name: "法规学习助手", short: "只依据原文 · 标出处", color: "#3b82f6", lvl: "低", where: "本机拦截 + 模型", roles: ["现场关员", "综合岗", "宣讲岗", "调研岗"], tags: ["条款出处", "原文未涉及就直说", "自测题"], saves: "每次约省 10 分钟", stat: "生成次数",
+    intro: "粘贴公开法规或政策原文，只依据原文回答问题并标注条款出处，也可一键出10道自测题。",
+    fields: [{ k: "mode", label: "模式", type: "select", opts: ["问答", "自测题"] }, { k: "question", label: "问题", type: "input", def: "维修中产生的旧件怎么处理？" }],
+    text: { k: "law", label: "公开原文", ph: "粘贴公开发布的法规或政策原文", rows: 9 },
+    samples: [{ label: "填入示例条文", v: { law: LAW_SAMPLE } }] },
+  { id: "cus-doc", ind: "customs", icon: "doc", gen: true, pre: "gate", name: "公文校对助手", short: "格式 · 文字 · 逻辑", color: "#a855f7", lvl: "中", where: "本机拦截 + 模型", roles: ["综合岗", "调研岗"], tags: ["问题清单", "修改稿", "待核实事实"], saves: "每篇约省 20 分钟", stat: "校对篇数",
+    intro: "校对非涉密文稿的格式、文字和表述，给出问题清单和修改稿，并列出需要起草人自己核实的事实和数字。",
+    fields: [{ k: "kind", label: "文种", type: "select", opts: ["通知", "简报", "总结", "请示", "报告"] }],
+    text: { k: "text", label: "非涉密文稿", ph: "粘贴非涉密文稿", rows: 9 },
+    samples: [{ label: "填入示例", v: { text: DOC_SAMPLE } }] },
+  { id: "cus-policy", ind: "customs", icon: "script", gen: true, pre: "gate", name: "政策宣讲助手", short: "公开政策 → 企业看得懂", color: "#f5b800", lvl: "低", where: "本机拦截 + 模型", roles: ["宣讲岗", "综合岗"], tags: ["企业问答", "一图读懂", "30秒视频脚本"], saves: "每份约省 1 小时", stat: "生成份数",
+    intro: "把公开政策改写成企业问答、一图读懂文案或30秒短视频脚本，标注对应条款；视频画面描述可交给画布 ONE 出图。",
+    fields: [{ k: "audience", label: "宣讲对象", type: "select", opts: ["外贸企业", "跨境电商企业", "综保区企业"] }, { k: "form", label: "输出形式", type: "select", opts: ["企业问答", "一图读懂", "30秒短视频脚本"] }],
+    text: { k: "text", label: "公开政策原文", ph: "粘贴公开政策原文", rows: 8 },
+    samples: [{ label: "填入示例", v: { text: POLICY_SAMPLE } }] },
+  { id: "cus-minutes", ind: "customs", icon: "minutes", gen: true, pre: "gate", name: "学习会纪要助手", short: "非涉密学习会 → 纪要", color: "#22c55e", lvl: "中", where: "本机拦截 + 模型", roles: ["综合岗", "现场关员"], tags: ["学习纪要", "待办表", "涉密会议不录"], saves: "每次约省 30 分钟", stat: "生成份数",
+    intro: "把业务学习会、培训课的录音转写整理成学习纪要和待办表。涉密会议、内部研判会一律不录、不转写。",
+    fields: [{ k: "kind", label: "类型", type: "select", opts: ["学习纪要", "培训总结"] }, { k: "title", label: "会议名称", type: "input", def: "12月业务学习会" }],
+    text: { k: "text", label: "转写文字", ph: "粘贴非涉密学习会的转写文字" },
+    samples: [{ label: "填入示例", v: { text: STUDY_SAMPLE } }] },
+  { id: "cus-research", ind: "customs", icon: "flask", gen: true, pre: "gate", name: "调研写作助手", short: "提纲 · 依据 · 调研问题", color: "#fb7185", lvl: "低", where: "本机拦截 + 模型", roles: ["调研岗", "综合岗"], tags: ["三级提纲", "公开依据", "调研问题清单"], saves: "每篇约省 3 小时", stat: "生成次数",
+    intro: "只用公开政策和公开统计，生成调研报告、理论文章或创新案例的提纲、依据清单和实地调研问题。",
+    fields: [{ k: "topic", label: "题目", type: "input", def: "内陆口岸服务地方制造业出口的路径研究" }, { k: "kind", label: "文章类型", type: "select", opts: ["调研报告", "理论文章", "创新案例"] }],
+    text: { k: "material", label: "已有公开材料（可选）", ph: "可粘贴公开政策或公开报道要点" },
+    samples: [{ label: "填入示例", v: { material: "2026年上半年陕西省进出口规模创历史新高；中欧班列长安号持续开行；国务院办公厅转发海关总署关于促进综合保税区扩能提质的若干措施。" } }] },
+
+  { id: "craft-forge", ind: "craft", icon: "fire", gen: true, pre: "gate", name: "锻造缺陷诊断", short: "现象 → 原因排序 → 排查", color: "#f97316", lvl: "中", where: "本机检查 + 模型", roles: ["锻造", "班组长"], tags: ["钛合金锻件", "排查顺序", "需师傅确认"], saves: "每次约省 30 分钟", stat: "诊断次数",
+    intro: "输入牌号、锻件类型、工序参数和缺陷现象，按可能性排序给出原因、排查顺序和预防措施，标出必须请师傅现场确认的点。",
+    fields: [{ k: "grade", label: "材料牌号", type: "select", opts: ["TC4", "TA1", "TA2", "TC11"] }, { k: "part", label: "锻件类型", type: "select", opts: ["饼材", "环件", "棒材", "模锻件"] }, { k: "process", label: "工序与参数", type: "input", def: "β相变点以下30℃加热，两镦两拔" }],
+    text: { k: "symptom", label: "缺陷现象", ph: "描述看到的缺陷" },
+    samples: [{ label: "填入示例", v: { symptom: FORGE_SAMPLE } }, { label: "涉密示例", v: { symptom: "军品图号JP-0712锻件出现裂纹，客户是国防订单，请分析原因。" } }] },
+  { id: "craft-weld", ind: "craft", icon: "bolt", gen: true, pre: "gate", name: "钛焊工艺助手", short: "焊缝颜色 · 保护气检查", color: "#38bdf8", lvl: "中", where: "本机检查 + 模型", roles: ["焊接", "班组长"], tags: ["颜色判定思路", "氩气检查清单", "新焊工要点"], saves: "每次约省 20 分钟", stat: "生成次数",
+    intro: "按焊缝颜色和保护气情况给出质量判定思路和氩气保护检查清单；最终以本企业工艺文件和检验结论为准。",
+    fields: [{ k: "grade", label: "母材牌号", type: "select", opts: ["TA2", "TC4", "TA1"] }, { k: "method", label: "焊接方法", type: "select", opts: ["手工TIG", "自动TIG", "等离子焊"] }, { k: "color", label: "焊缝颜色", type: "select", opts: ["银白", "金黄", "蓝色", "紫色", "灰白"] }, { k: "gas", label: "保护气情况", type: "input", def: "拖罩保护，氩气流量偏小" }],
+    text: { k: "note", label: "其他现象", ph: "例如：收弧处有颜色变化" },
+    samples: [{ label: "填入示例", v: { color: "蓝色", note: "收弧处颜色发蓝，局部有灰白色斑点" } }] },
+  { id: "craft-machine", ind: "craft", icon: "gear", gen: true, pre: "gate", name: "机床故障诊断", short: "报警号 → 排查顺序", color: "#84cc16", lvl: "低", where: "本机检查 + 模型", roles: ["设备运维", "班组长"], tags: ["由易到难", "安全提醒", "故障记录模板"], saves: "每次约省 40 分钟", stat: "诊断次数",
+    intro: "输入设备类型、数控系统、报警号和现象，给出分类原因、由易到难的排查顺序和安全注意事项。",
+    fields: [{ k: "machine", label: "设备类型", type: "select", opts: ["磨齿机", "数控车床", "加工中心"] }, { k: "system", label: "数控系统", type: "select", opts: ["FANUC", "西门子", "华中数控", "广州数控"] }, { k: "alarm", label: "报警号", type: "input", def: "" }],
+    text: { k: "symptom", label: "故障现象", ph: "描述故障现象" },
+    samples: [{ label: "填入示例", v: { machine: "磨齿机", symptom: "开机回零时Z轴移动缓慢后停止，伴有伺服过载报警，冷机时偶发，热机后正常。" } }] },
+  { id: "craft-shift", ind: "craft", icon: "minutes", gen: true, pre: "gate", name: "交接班助手", short: "班组交接 → 规范记录", color: "#a855f7", lvl: "中", where: "本机脱敏 + 模型", roles: ["班组长", "锻造", "焊接", "设备运维"], tags: ["客户信息脱敏", "待办表", "安全事项"], saves: "每班约省 15 分钟", stat: "脱敏 / 拦截",
+    intro: "把班组交接内容整理成规范记录；客户名称、联系人电话、订单号先在本机替换，涉密内容直接拦截。",
+    fields: [{ k: "team", label: "班组", type: "input", def: "锻造二班" }],
+    text: { k: "text", label: "交接内容", ph: "粘贴交接班录音转写或要点" },
+    samples: [{ label: "填入示例", v: { text: SHIFT_SAMPLE } }] },
+  { id: "craft-skill", ind: "craft", icon: "prompt", gen: true, pre: "gate", name: "经验转 Skill", short: "师傅口述 → SKILL.md", color: "#eab308", lvl: "低", where: "本机检查 + 模型", roles: ["班组长", "锻造", "焊接", "设备运维"], tags: ["组织智能", "SKILL.md 草稿", "追问清单"], saves: "每项经验约省 2 小时", stat: "生成次数",
+    intro: "把老师傅口述的经验整理成AI能执行的 Skill 说明书草稿，并列出需要再问师傅的地方：人走了，经验还在。",
+    fields: [{ k: "name", label: "技能名称", type: "input", def: "钛料出炉温度目测判断" }],
+    text: { k: "text", label: "师傅口述转写", ph: "粘贴师傅口述的转写文字" },
+    samples: [{ label: "填入示例", v: { text: SKILL_SAMPLE } }] }
+];
+
+/* ---------------- 行业本机规则 ---------------- */
+const NAME_CHARS = "张王李赵刘陈杨黄周吴徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾田董袁潘蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤";
+function medMask(src) {
+  const map = [], seen = new Map(), cnt = {};
+  const put = (k, v) => { const key = k + "|" + v; if (seen.has(key)) return seen.get(key); cnt[k] = (cnt[k] || 0) + 1; const ph = `[${k}${cnt[k]}]`; seen.set(key, ph); map.push({ ph, kind: k, val: v }); return ph; };
+  let t = src;
+  t = t.replace(/(住院号|病案号|门诊号|ID号?)([:：\s]*)(\d{5,12})/g, (m, a, b, c) => a + b + put("住院号", c));
+  const re = new RegExp(`(?:患者|病人|姓名[:：]?|\\d{1,3}床|联系人(?:儿子|女儿|妻子|丈夫|家属)?|家属)\\s*([${NAME_CHARS}][一-龥]{1,2})(?=[，,。；;、\\s（(男女0-9]|$)`, "g");
+  const names = new Set(); let m; while ((m = re.exec(t))) names.add(m[1]);
+  [...names].sort((a, b) => b.length - a.length).forEach(n => { t = t.split(n).join(put("姓名", n)); });
+  const r = maskText(t);
+  return { masked: r.masked, map: [...map, ...r.map] };
+}
+const GATE = {
+  customs: {
+    red: [["涉密/内部标识", /绝密|机密|秘密级|涉密|内部资料|工作秘密/g], ["布控与风险信息", /布控(?:指令)?|风险参数|风险规则|查验指令|案件线索|缉私|侦办/g], ["报关单号", /(?<!\d)\d{18}(?!\d)/g], ["提运单号", /\b[A-Z]{4}\d{7,10}\b/g]],
+    yellow: [["企业名称", /[一-龥A-Z]{2,14}?(?:股份有限公司|有限责任公司|有限公司|集团)/g], ["统一社会信用代码", /\b[0-9A-HJ-NPQRTUWXY]{2}\d{6}[0-9A-HJ-NPQRTUWXY]{10}\b/g], ["手机号", /(?<!\d)1[3-9]\d{9}(?!\d)/g], ["人名", new RegExp(`(?<=联系人|关员|经办人|负责人)[${NAME_CHARS}][一-龥]{1,2}`, "g")], ["具体货值", /\d+(?:\.\d+)?\s*(?:万元|亿元|万美元|美元)/g]],
+    yellowAct: "hold"
+  },
+  craft: {
+    red: [["涉密关键词", /军品|涉密|机密|绝密|秘密级|军工型号|保密项目|国防订单|型号任务/g], ["军品图号", /\bJP-?\d{3,6}\b|军[品工]?图号\s*[A-Z0-9-]+/g], ["军标编号", /\b(?:GJB|WJ)\s*-?\d{2,}[A-Z0-9-]*/g]],
+    yellow: [["企业名称", /[一-龥A-Z]{2,14}?(?:股份有限公司|有限责任公司|有限公司|集团|锻造|钛业|重工)(?=[的，,。\s]|$)/g], ["手机号", /(?<!\d)1[3-9]\d{9}(?!\d)/g], ["订单号", /\b(?:GD|WO|DD|PO)-?\d{4}-?\d{2,6}\b/g], ["人名", new RegExp(`(?<=联系人|客户联系人)[${NAME_CHARS}][一-龥]{1,2}`, "g")]],
+    yellowAct: "redact"
+  }
+};
+function gateCheck(text, ind) {
+  const g = GATE[ind]; const hits = [];
+  const scan = (list, lv) => list.forEach(([n, re]) => { re.lastIndex = 0; let m; while ((m = re.exec(text))) { hits.push({ s: m.index, e: m.index + m[0].length, v: m[0], n, lv }); if (!m[0]) re.lastIndex++; } });
+  scan(g.red, "red"); scan(g.yellow, "yellow");
+  hits.sort((a, b) => a.s - b.s || (a.lv === "red" ? -1 : 1));
+  const keep = []; let end = -1; hits.forEach(h => { if (h.s >= end) { keep.push(h); end = h.e; } });
+  const level = keep.some(h => h.lv === "red") ? "red" : keep.length ? "yellow" : "green";
+  let marked = "", p = 0; keep.forEach(h => { marked += esc(text.slice(p, h.s)) + `<mark class="${h.lv === "red" ? "bad" : "warn"}" title="${h.n}">${esc(h.v)}</mark>`; p = h.e; }); marked += esc(text.slice(p));
+  const names = lv => [...new Set(keep.filter(h => h.lv === lv).map(h => h.n))];
+  return { level, hits: keep, marked, red: names("red"), yellow: names("yellow") };
+}
+function gateRedact(text, hits) {
+  const map = [], seen = new Map(), cnt = {}; let out = "", p = 0;
+  hits.filter(h => h.lv === "yellow").forEach(h => { const key = h.n + "|" + h.v; let ph = seen.get(key); if (!ph) { cnt[h.n] = (cnt[h.n] || 0) + 1; ph = `[${h.n}${cnt[h.n]}]`; seen.set(key, ph); map.push({ ph, kind: h.n, val: h.v }); } out += text.slice(p, h.s) + ph; p = h.e; });
+  out += text.slice(p); return { masked: out, map };
+}
+
+const AGENTS = [...BANK_AGENTS.map(a => ({ ...a, ind: "bank" })), ...IND_LIST];
 const LIVE = AGENTS.filter(a => !a.soon);
 const AG = Object.fromEntries(AGENTS.map(a => [a.id, a]));
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -202,12 +363,12 @@ function useScene(kind, arg) {
 /* ---------------- 顶栏 ---------------- */
 function Top({ route }) {
   const s = useStore();
-  const on = k => (k === "home" ? (route === "home" || AG[route]) : route.startsWith(k)) ? "on" : "";
+  const on = k => (k === "home" ? (route === "home" || route.startsWith("ind/") || AG[route]) : route.startsWith(k)) ? "on" : "";
   return html`<header className="top"><div className="wrap">
-    <a className="logo" href="#home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs><path d="M20 3l17 17-17 17L3 20z" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linejoin="round"/><path d="M20 13l7 7-7 7-7-7z" fill="url(#lg)" opacity=".85"/></svg><span><b>智能体超市</b><small>AI AGENT MARKET</small></span></a>
+    <a className="logo" href="#home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs><path d="M20 3l17 17-17 17L3 20z" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linejoin="round"/><path d="M20 13l7 7-7 7-7-7z" fill="url(#lg)" opacity=".85"/></svg><span><b>行业智能体超市</b><small>INDUSTRY AGENT MARKET</small></span></a>
     <nav className="nav" aria-label="主导航">
-      <a className=${on("home")} href="#home"><${Icon} n="home"/>智能体超市</a>
-      <a className=${on("kb")} href="#kb"><${Icon} n="kb"/>本行知识库</a>
+      <a className=${on("home")} href="#home"><${Icon} n="home"/>行业超市</a>
+      <a className=${on("kb")} href="#kb"><${Icon} n="kb"/>知识库</a>
       <a className=${on("manage")} href="#manage"><${Icon} n="admin"/>管理端</a>
     </nav>
     <span className="status"><i className=${"dot" + (s.ai ? "" : " warn")}></i>${s.ai == null ? "连接中…" : s.ai ? "AI 已接入" : "AI 未配置 · 本机功能可用"}</span>
@@ -215,15 +376,15 @@ function Top({ route }) {
 }
 
 /* ---------------- 首页 ---------------- */
-function Home() {
-  const s = useStore();
+function Home({ ind = "bank" }) {
+  const s = useStore(); const I = INDM[ind] || INDM.bank;
   const [role, setRole] = useState("全部");
-  const list = AGENTS.filter(a => role === "全部" || a.roles.includes(role));
+  const list = AGENTS.filter(a => a.ind === I.id && (role === "全部" || a.roles.includes(role)));
   const [act, setAct] = useState(1);
   const [hover, setHover] = useState(false);
-  const [ref, api] = useScene("stage");
+  const [ref, api] = useScene("stage", I.id);
   const n = list.length, cur = ((act % n) + n) % n;
-  useEffect(() => { setAct(Math.min(1, list.length - 1)); }, [role]);
+  useEffect(() => { setAct(Math.min(1, list.length - 1)); }, [role, ind]);
   useEffect(() => { if (list[cur]) api.current?.setAccent(list[cur].color); }, [cur, role]);
   useEffect(() => { if (hover || matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setAct(a => a + 1), 4200); return () => clearInterval(t); }, [hover, n]);
   const mobile = matchMedia("(max-width: 720px)").matches;
@@ -233,9 +394,9 @@ function Home() {
   <section className="hero" onMouseEnter=${() => setHover(true)} onMouseLeave=${() => setHover(false)}>
     <canvas className="stage" ref=${ref} aria-hidden="true"></canvas>
     <div className="wrap copy">
-      <h1>银行智能体<em>超市</em></h1>
-      <div className="sub">一站发现 · 一键启动 · 合规可控</div>
-      <div className="kpi"><span className="chip c">${LIVE.length} 个智能体在架</span><span className="chip">知识库 ${s.docs.length} 份文档 · ${tags.size} 个标签</span><span className="chip g">敏感信息本机脱敏</span></div>
+      <h1>${I.title}<em>超市</em></h1>
+      <div className="sub">${I.sub}</div>
+      <div className="kpi"><a className="chip back" href="#home">← 全部行业</a><span className="chip c">${LIVE.filter(a => a.ind === I.id).length} 个智能体在架</span>${I.id === "bank" ? html`<span className="chip">知识库 ${s.docs.length} 份文档 · ${tags.size} 个标签</span>` : null}<span className="chip g">${I.gate}</span>${I.full ? html`<a className="chip a" href=${I.full} target="_blank" rel="noopener">匠链完整版 ↗</a>` : null}</div>
     </div>
     <div className="carousel" role="list" aria-label="智能体货架">
       ${list.map((a, i) => {
@@ -244,7 +405,7 @@ function Home() {
         const style = { "--ac": a.color, transform: `translateX(${d * gap}px) translateZ(${-ad * 170}px) rotateY(${-d * 14}deg) scale(${d === 0 ? 1.08 : 1})`, opacity: ad > (mobile ? 1.5 : 2.5) ? 0 : 1 - ad * 0.12, zIndex: 10 - ad, pointerEvents: ad > 2.5 ? "none" : "auto" };
         const off = a.soon || !s.enabled[a.id];
         return html`<article key=${a.id} role="listitem" className=${"card3d" + (d === 0 ? " active" : "") + (off ? " off" : "")} style=${style} onClick=${() => d === 0 ? open(a) : setAct(act + d)}>
-          <div className="ic"><${Icon} n=${a.id}/></div>
+          <div className="ic"><${Icon} n=${a.icon || a.id}/></div>
           <h3>${a.name}</h3><p>${a.short}</p>
           <span className="lv">敏感度 ${a.lvl} · ${a.where}</span>
           <button className="go" type="button" onClick=${e => { e.stopPropagation(); open(a); }}>${a.soon ? "即将上架" : off ? "需开通" : "立即体验 ▸"}</button>
@@ -253,14 +414,14 @@ function Home() {
     </div>
     <button className="cnav l" type="button" aria-label="上一个" onClick=${() => setAct(act - 1)}><${Icon} n="left" width="20"/></button>
     <button className="cnav r" type="button" aria-label="下一个" onClick=${() => setAct(act + 1)}><${Icon} n="right" width="20"/></button>
-    <div className="roles" role="tablist" aria-label="按岗位筛选">${ROLES.map(r => html`<button key=${r} type="button" role="tab" aria-selected=${r === role} className=${r === role ? "on" : ""} onClick=${() => setRole(r)}>${r}</button>`)}</div>
+    <div className="roles" role="tablist" aria-label="按岗位筛选">${I.roles.map(r => html`<button key=${r} type="button" role="tab" aria-selected=${r === role} className=${r === role ? "on" : ""} onClick=${() => setRole(r)}>${r}</button>`)}</div>
   </section>
   <div className="wrap" style=${{ marginTop: 22 }}>
     <section className="panel" key=${role} onMouseEnter=${() => setHover(true)} onMouseLeave=${() => setHover(false)}>
       <div className="ph"><h2><i><${Icon} n="spark"/></i>${role === "全部" ? "全部智能体" : role + "可用的智能体"}<span className="small" style=${{ fontWeight: 400 }}>${list.length} 个</span></h2><span className="small">点上方岗位切换 · 点模块进入工作台</span></div>
       <div className="mods">${list.map((a, i) => { const r = s.runs[a.id], live = r && r.status === "run", off = a.soon || !s.enabled[a.id];
         return html`<article key=${a.id} className=${"mod" + (i === cur ? " on" : "") + (off ? " off" : "")} style=${{ "--ac": a.color, animationDelay: i * 60 + "ms" }} role="button" tabIndex="0" onMouseEnter=${() => setAct(i)} onFocus=${() => setAct(i)} onClick=${() => open(a)} onKeyDown=${e => e.key === "Enter" && open(a)}>
-          <div className="mh"><div className="ic"><${Icon} n=${a.id}/></div><div><h3>${a.name}</h3><span className="small">${a.short}</span></div><span className=${"chip " + (a.lvl === "高" ? "r" : a.lvl === "中" ? "a" : "g")}>敏感度 ${a.lvl}</span></div>
+          <div className="mh"><div className="ic"><${Icon} n=${a.icon || a.id}/></div><div><h3>${a.name}</h3><span className="small">${a.short}</span></div><span className=${"chip " + (a.lvl === "高" ? "r" : a.lvl === "中" ? "a" : "g")}>敏感度 ${a.lvl}</span></div>
           <p>${a.intro}</p>
           <div className="mt">${a.tags.map(t => html`<span key=${t} className="chip c">${t}</span>`)}</div>
           <div className="mf"><span className="small">${r ? (live ? "● 运行中" : `✓ 已用 ${r.n || 0} 次 · ${r.at}`) : a.saves}</span><span className="go2">${a.soon ? "即将上架" : off ? "需管理员开通" : "进入工作台 ›"}</span></div>
@@ -276,10 +437,10 @@ function Shell({ a, R, extra, children }) {
   useEffect(() => { api.current?.setState(R.st); }, [R.st]);
   const avg = R.stats.n ? (R.stats.ms / R.stats.n / 1000).toFixed(1) + "s" : "—";
   return html`<div className="wrap enter" style=${{ "--ac": a.color }}>
-    <div className="crumb"><a href="#home">智能体超市</a><span>›</span><span style=${{ color: "#fff" }}>${a.name}</span></div>
+    <div className="crumb"><a href="#home">行业智能体超市</a><span>›</span><a href=${"#ind/" + a.ind}>${INDM[a.ind].name}</a><span>›</span><span style=${{ color: "#fff" }}>${a.name}</span></div>
     <div className="ahead">
       <section className="panel ainfo">
-        <div className="top2"><div className="big"><${Icon} n=${a.id}/></div><div><h1>${a.name}</h1><div className="small">${a.short}</div></div></div>
+        <div className="top2"><div className="big"><${Icon} n=${a.icon || a.id}/></div><div><h1>${a.name}</h1><div className="small">${a.short}</div></div></div>
         <div className="tags">${a.tags.map(t => html`<span key=${t} className="chip c">${t}</span>`)}<span className=${"chip " + (a.lvl === "高" ? "r" : a.lvl === "中" ? "a" : "g")}>敏感度 ${a.lvl}</span></div>
         <p><b style=${{ color: "#cfe3ff" }}>能力介绍\u3000</b>${a.intro}</p>
         <div className="acts">${extra}<span className="small">${a.saves}</span></div>
@@ -297,7 +458,7 @@ function Shell({ a, R, extra, children }) {
       <div className="stat"><span>本次调用</span><b>${R.stats.n}</b></div>
       <div className="stat"><span>平均用时</span><b>${avg}</b></div>
       <div className="stat"><span>累计输出字数</span><b>${R.stats.chars}</b></div>
-      <div className="stat"><span>${a.id === "mask" ? "识别敏感信息" : a.id === "qa" ? "命中知识片段" : a.id === "credit" ? "本机核对项" : a.id === "prompt" ? "已生成提示词" : "合规检查"}</span><b>${R.stats.hits}</b></div>
+      <div className="stat"><span>${a.stat ? a.stat : a.id === "mask" ? "识别敏感信息" : a.id === "qa" ? "命中知识片段" : a.id === "credit" ? "本机核对项" : a.id === "prompt" ? "已生成提示词" : "合规检查"}</span><b>${R.stats.hits}</b></div>
     </div>
     ${children}
   </div>`;
@@ -654,6 +815,109 @@ function PromptGen() {
     </div></${Shell}>`;
 }
 
+/* ---------------- 行业智能体超市 · 入口 ---------------- */
+function Industries() {
+  const s = useStore();
+  const [ref, api] = useScene("stage", "hub");
+  const [cur, setCur] = useState(0);
+  useEffect(() => { api.current?.setAccent(INDUSTRIES[cur].color); }, [cur]);
+  const live = id => LIVE.filter(a => a.ind === id);
+  return html`<${React.Fragment}>
+  <section className="hero ihero">
+    <canvas className="stage" ref=${ref} aria-hidden="true"></canvas>
+    <div className="wrap copy">
+      <h1>行业智能体<em>超市</em></h1>
+      <div className="sub">先选行业 · 再选岗位 · 一键体验</div>
+      <div className="kpi"><span className="chip c">${INDUSTRIES.length} 个行业</span><span className="chip">${LIVE.length} 个智能体在架</span><span className="chip g">敏感信息本机脱敏 / 拦截</span><span className="chip">无需登录 · 演示请用虚构内容</span></div>
+    </div>
+  </section>
+  <div className="wrap" style=${{ marginTop: -150, position: "relative", zIndex: 3 }}>
+    <div className="inds" role="list" aria-label="选择行业">
+      ${INDUSTRIES.map((x, i) => { const list = live(x.id); return html`<a key=${x.id} role="listitem" className=${"ind" + (i === cur ? " on" : "")} style=${{ "--ac": x.color, animationDelay: i * 80 + "ms" }} href=${"#ind/" + x.id} onMouseEnter=${() => setCur(i)} onFocus=${() => setCur(i)}>
+        <div className="ih"><div className="ic"><${Icon} n=${x.icon}/></div><div><h2>${x.name}</h2><span className="small">${x.sub}</span></div></div>
+        <p>${x.tagline}</p>
+        <div className="mt">${list.slice(0, 4).map(a => html`<span key=${a.id} className="chip c">${a.name}</span>`)}${list.length > 4 ? html`<span className="chip">+${list.length - 4}</span>` : null}</div>
+        <div className="mf"><span className="small">${list.length} 个智能体 · ${x.gate}</span><span className="go2">进入 ›</span></div>
+      </a>`; })}
+      <div className="ind soon" role="listitem"><div className="ih"><div className="ic"><${Icon} n="spark"/></div><div><h2>更多行业</h2><span className="small">教育 · 政务 · 政法 陆续上架</span></div></div><p>每个行业先过合规底座，再按岗位上架业务智能体；正式版在本单位内网私有化部署。</p></div>
+    </div>
+    <section className="panel" style=${{ marginTop: 22 }}>
+      <div className="ph"><h2><i><${Icon} n="shield"/></i>每个行业都先过同一个底座</h2></div>
+      <div className="base3">
+        <div><b>脱敏网关</b><span>姓名、证件、电话、住院号、客户信息在本机替换，对照表不出本机</span></div>
+        <div><b>合规拦截</b><span>涉密、工作秘密、布控与风险信息、军品型号直接拦截，不发给模型</span></div>
+        <div><b>人来判断</b><span>所有输出都是初稿：医生、关员、师傅、客户经理核对后再用</span></div>
+      </div>
+    </section>
+  </div></${React.Fragment}>`;
+}
+
+/* ---------------- 行业通用工作台 ---------------- */
+function Gen({ a }) {
+  const R = useRun(a); const I = INDM[a.ind];
+  const init = () => { const v = {}; (a.fields || []).forEach(f => { v[f.k] = f.def != null ? f.def : (f.opts ? f.opts[0] : ""); }); if (a.text) v[a.text.k] = ""; return v; };
+  const [v, setV] = useState(init); const [o, setO] = useOut(); const [chk, setChk] = useState(null); const [mapR, setMapR] = useState(null); const [back, setBack] = useState("");
+  const set = k => e => { setV({ ...v, [k]: e.target.value }); setChk(null); };
+  const fill = sm => { setV({ ...init(), ...sm.v }); setChk(null); setMapR(null); setBack(""); setO("", false); toast("已填入虚构示例"); };
+  const txt = a.text ? v[a.text.k] || "" : "";
+  const all = Object.values(v).join("\n");
+  const go2 = async () => {
+    if (a.text && !txt.trim() && !(a.fields || []).length) return toast("请先输入内容或点“填入示例”");
+    let input = { ...v }; setBack(""); setMapR(null);
+    if (a.pre === "gate") {
+      const r = gateCheck(all, a.ind); setChk({ kind: "gate", ...r });
+      R.setStats(x => ({ ...x, hits: x.hits + r.hits.length }));
+      if (r.level === "red") { R.log("本机拦截：" + r.red.join("、") + "，未发送"); audit(a.name, "本机拦截", r.red.join("、")); return; }
+      if (r.level === "yellow") {
+        if (GATE[a.ind].yellowAct === "hold" || a.local) { R.log("本机提醒：" + r.yellow.join("、") + "，需本人确认，未发送"); audit(a.name, "本机提醒", r.yellow.join("、")); return; }
+        const k = a.text.k, g = gateCheck(txt, a.ind), m = gateRedact(txt, g.hits); input[k] = m.masked; setMapR(m);
+        R.log(`本机脱敏 ${m.map.length} 处，只发送占位符版本`); audit(a.name, "本机脱敏", m.map.length + " 处");
+      } else if (a.local) { R.log("本机检查通过：可以使用"); audit(a.name, "本机放行"); return; }
+    } else if (a.pre === "redact") {
+      if (!txt.trim()) return toast("请先粘贴材料或点“填入示例”");
+      const m = medMask(txt); input[a.text.k] = m.masked; setMapR(m); setChk({ kind: "redact", n: m.map.length });
+      R.setStats(x => ({ ...x, hits: x.hits + m.map.length })); R.log(`本机脱敏完成，识别 ${m.map.length} 处，原文不上传`); audit(a.name, "本机脱敏", m.map.length + " 处");
+    } else if (a.pre === "pii") {
+      const hit = PII.some(r => r.test(all)) || /住院号|身份证|病案号/.test(all);
+      if (hit) { setChk({ kind: "pii" }); R.log("发现证件号、手机号或住院号，未发送"); audit(a.name, "本机拦截", "身份信息"); return; }
+    }
+    audit(a.name, "生成", a.short);
+    const t = await R.run(input, setO, a.name);
+    if (t && a.pre !== "redact" && a.pre !== "gate") R.setStats(x => ({ ...x, hits: x.hits + 1 }));
+  };
+  const marked = mapR ? esc(mapR.masked).replace(/\[[一-龥A-Za-z/]+\d+\]/g, x => `<span class="ph-tag">${x}</span>`) : "";
+  const field = f => f.type === "select"
+    ? html`<label key=${f.k} className="field">${f.label}<select value=${v[f.k]} onChange=${set(f.k)}>${f.opts.map(x => html`<option key=${x}>${x}</option>`)}</select></label>`
+    : html`<label key=${f.k} className="field">${f.label}<input type="text" value=${v[f.k]} onInput=${set(f.k)}/></label>`;
+  return html`<${Shell} a=${a} R=${R} extra=${(a.samples || []).map(sm => html`<button key=${sm.label} className=${"btn" + (/涉密/.test(sm.label) ? " danger" : " pri")} type="button" onClick=${() => fill(sm)}><${Icon} n="play"/>${sm.label}</button>`)}>
+    <div className="grid2">
+      <section className="panel"><div className="ph"><h2><i><${Icon} n=${a.icon}/></i>输入</h2><span className="small">${a.pre === "redact" ? "姓名等信息先在本机替换" : a.pre === "gate" ? "先过本机合规检查" : "请勿输入姓名、证件号、电话"}</span></div>
+        ${(a.fields || []).length ? html`<div className="fields">${a.fields.map(field)}</div>` : null}
+        ${a.text ? html`<label className="field" style=${{ marginTop: (a.fields || []).length ? 10 : 0 }}>${a.text.label}<textarea style=${{ minHeight: (a.text.rows || 7) * 26 }} value=${txt} onInput=${set(a.text.k)} placeholder=${a.text.ph}></textarea></label>` : null}
+        <div className="acts" style=${{ marginTop: 12 }}><button className="btn pri" type="button" disabled=${R.st === "run"} onClick=${go2}>${R.st === "run" ? html`<span className="spinner"></span>` : null}${a.local ? "本机检查" : a.pre === "redact" ? "本机脱敏并生成" : a.pre === "gate" ? "本机检查并生成" : "生成"}</button><span className="small">${a.where}</span></div>
+        ${chk && chk.kind === "gate" ? html`<div style=${{ marginTop: 12 }}>
+          <div className=${"alert " + (chk.level === "red" ? "bad" : chk.level === "yellow" ? "warn" : "good")}>${chk.level === "red" ? `拦截：识别到${chk.red.join("、")}。该内容不得输入任何外网AI，请在内网按规定办理。本次拦截已记入审计日志。` : chk.level === "yellow" ? (GATE[a.ind].yellowAct === "hold" || a.local ? `暂不发出：识别到${chk.yellow.join("、")}。请删除或改为泛化描述（如“某机械企业”）后再检查；判断不了就不用AI。` : `已在本机替换${chk.yellow.join("、")}，只把占位符版本交给模型。`) : (a.local ? "放行：未发现敏感内容。输出仍需人工核对后使用。" : "检查通过：未发现敏感内容。")}</div>
+          ${chk.hits.length ? html`<div className="out" style=${{ marginTop: 8 }} dangerouslySetInnerHTML=${{ __html: chk.marked }}></div>` : null}</div>` : null}
+        ${chk && chk.kind === "pii" ? html`<div className="alert bad" style=${{ marginTop: 12 }}>发现证件号、手机号或住院号。这个智能体不需要身份信息，请删除后再生成；需要处理病历材料请用“病历脱敏助手”。</div>` : null}
+        ${mapR ? html`<div className="ph" style=${{ marginTop: 14 }}><h2>实际发给模型的版本</h2><span className="chip g">${mapR.map.length} 处已替换</span></div><div className="out" dangerouslySetInnerHTML=${{ __html: marked }}></div>` : null}
+      </section>
+      <section className="panel"><div className="ph"><h2>${a.local ? "判定说明" : "结果"}</h2>${a.local ? null : html`<div className="acts"><button className="btn sm" type="button" disabled=${!o.text} onClick=${() => copyText(back || o.text)}><${Icon} n="copy"/>复制</button><button className="btn sm" type="button" disabled=${!o.text} onClick=${() => download(a.name, back || o.text, true)}>导出 Word</button></div>`}</div>
+        ${a.local ? html`<div className="levels3">
+            <div className="lv g"><b>绿色 · 放行</b><span>公开法规和政策学习、通用写作、公开材料整理、宣传文案</span></div>
+            <div className="lv a"><b>黄色 · 本人确认</b><span>含企业名称、人名、电话、货值：删除或泛化后再用，判断不了就不用</span></div>
+            <div className="lv r"><b>红色 · 拦截</b><span>涉密文件、工作秘密、布控和风险信息、查验与案件信息、报关单证数据</span></div>
+          </div><p className="small" style=${{ marginTop: 12 }}>网关只做识别、拦截、提醒、留痕，不做“脱敏放行”：工作秘密脱敏之后通常仍是工作秘密。规则在浏览器本机运行，不联网、不上传。</p>`
+          : html`<${OutBox} o=${o} empty=${"结果显示在这里。AI 输出只是初稿，" + (a.ind === "med" ? "由医生、护士核对后使用。" : a.ind === "customs" ? "由本人核对后使用。" : "由现场师傅或技术员确认后使用。")}/>
+            ${mapR && mapR.map.length ? html`<div className="ph" style=${{ marginTop: 14 }}><h2>对照表</h2><span className="chip r">不出本机</span></div>
+              <div className="scroll"><table className="t"><thead><tr><th>占位符</th><th>原文</th></tr></thead><tbody>${mapR.map.map(r => html`<tr key=${r.ph}><td style=${{ color: "#67e8f9", whiteSpace: "nowrap" }}>${r.ph}</td><td>${r.val}</td></tr>`)}</tbody></table></div>
+              <div className="acts" style=${{ marginTop: 10 }}><button className="btn pri" type="button" disabled=${!o.text || R.st === "run"} onClick=${() => { setBack(restore(o.text, mapR.map)); R.log("用本机对照表还原完成"); audit(a.name, "本机还原"); }}>还原结果</button><button className="btn danger" type="button" onClick=${() => { setMapR(m => ({ ...m, map: [] })); setBack(""); toast("对照表已清除"); }}>用完清除对照表</button></div>
+              ${back ? html`<div style=${{ marginTop: 10 }}><${Md} text=${back}/></div>` : null}` : null}`}
+      </section>
+    </div>
+    ${a.ind === "craft" && I.full ? html`<div className="alert good" style=${{ marginTop: 18 }}>想看工匠档案、师徒班和完整货架？打开 <a href=${I.full} target="_blank" rel="noopener" style=${{ color: "#fff" }}>匠链 · 工匠智能体货架 ↗</a></div>` : null}
+  </${Shell}>`;
+}
+
 /* ---------------- 知识库 ---------------- */
 const loadScript = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("组件加载失败")); document.head.appendChild(s); });
 async function parseFile(f) {
@@ -827,6 +1091,7 @@ function Tags({ tags, docs, pick }) {
 
 /* ---------------- 管理端 ---------------- */
 const POS = [["客户经理", "32 人"], ["理财经理", "12 人"], ["柜员", "28 人"], ["大堂经理", "14 人"], ["授信岗", "9 人"], ["消保岗", "4 人"], ["综合岗", "21 人"]];
+const BANK_LIVE = LIVE.filter(a => a.ind === "bank");
 function Manage() {
   const s = useStore();
   const calls = Object.values(s.runs).reduce((n, r) => n + (r.n || 0), 0);
@@ -836,10 +1101,10 @@ function Manage() {
     <div className="stats" style=${{ marginTop: 0 }}>
       <div className="stat"><span>本次演示调用</span><b>${calls}</b></div><div className="stat"><span>知识库文档</span><b>${s.docs.length}</b></div>
       <div className="stat"><span>标签数</span><b>${new Set(s.docs.flatMap(d => d.tags)).size}</b></div><div className="stat"><span>脱敏 / 拦截操作</span><b>${masked}</b></div></div>
-    <section className="panel" style=${{ marginBottom: 18 }}><div className="ph"><h2><i><${Icon} n="admin"/></i>按岗位开通</h2><a className="btn sm" href="admin">模型与 API Key 设置 ›</a></div>
+    <section className="panel" style=${{ marginBottom: 18 }}><div className="ph"><h2><i><${Icon} n="admin"/></i>按岗位开通 · 金融（银行）</h2><a className="btn sm" href="admin">模型与 API Key 设置 ›</a></div>
       <p className="small" style=${{ marginTop: -4 }}>点单元格开通或关闭；关闭后货架上显示“需开通”。正式版中高敏感智能体需科技部与合规部双人审批。</p>
-      <div className="scroll"><table className="t" style=${{ minWidth: 720 }}><thead><tr><th>岗位</th>${LIVE.map(a => html`<th key=${a.id} style=${{ textAlign: "center" }}>${a.name}<span style=${{ display: "block", fontSize: 11, color: a.lvl === "高" ? "#fda4af" : a.lvl === "中" ? "#fde68a" : "#a7f3d0" }}>敏感度${a.lvl}</span></th>`)}</tr></thead>
-      <tbody>${POS.map(([p, n]) => html`<tr key=${p}><th scope="row" style=${{ color: "var(--ink)", fontSize: 14, background: "none" }}>${p}<span className="small" style=${{ display: "block" }}>${n}</span></th>${LIVE.map(a => html`<td key=${a.id} style=${{ textAlign: "center" }}>${a.roles.includes(p) ? html`<button type="button" className=${"cell " + (s.enabled[a.id] ? "on" : "off")} onClick=${() => { store.set(st => ({ enabled: { ...st.enabled, [a.id]: !st.enabled[a.id] } })); audit("管理端", s.enabled[a.id] ? "关闭" : "开通", a.name); }}>${s.enabled[a.id] ? "已开通" : "未开通"}</button>` : html`<span className="cell off" style=${{ cursor: "default" }}>不适用</span>`}</td>`)}</tr>`)}</tbody></table></div></section>
+      <div className="scroll"><table className="t" style=${{ minWidth: 720 }}><thead><tr><th>岗位</th>${BANK_LIVE.map(a => html`<th key=${a.id} style=${{ textAlign: "center" }}>${a.name}<span style=${{ display: "block", fontSize: 11, color: a.lvl === "高" ? "#fda4af" : a.lvl === "中" ? "#fde68a" : "#a7f3d0" }}>敏感度${a.lvl}</span></th>`)}</tr></thead>
+      <tbody>${POS.map(([p, n]) => html`<tr key=${p}><th scope="row" style=${{ color: "var(--ink)", fontSize: 14, background: "none" }}>${p}<span className="small" style=${{ display: "block" }}>${n}</span></th>${BANK_LIVE.map(a => html`<td key=${a.id} style=${{ textAlign: "center" }}>${a.roles.includes(p) ? html`<button type="button" className=${"cell " + (s.enabled[a.id] ? "on" : "off")} onClick=${() => { store.set(st => ({ enabled: { ...st.enabled, [a.id]: !st.enabled[a.id] } })); audit("管理端", s.enabled[a.id] ? "关闭" : "开通", a.name); }}>${s.enabled[a.id] ? "已开通" : "未开通"}</button>` : html`<span className="cell off" style=${{ cursor: "default" }}>不适用</span>`}</td>`)}</tr>`)}</tbody></table></div></section>
     <section className="panel"><div className="ph"><h2><i><${Icon} n="doc"/></i>审计日志（本次演示）</h2><span className="small">只可追加，不可修改</span></div>
       <div className="scroll"><table className="t" style=${{ minWidth: 640 }}><thead><tr><th>时间</th><th>员工</th><th>智能体 / 模块</th><th>操作</th><th>摘要</th></tr></thead><tbody>
       ${s.log.length ? s.log.map((l, i) => html`<tr key=${i}><td style=${{ fontFamily: "var(--mono)" }}>${l.t}</td><td>演示员工</td><td>${l.agent}</td><td>${l.action}</td><td className="small">${l.detail}</td></tr>`) : html`<tr><td colSpan="5" className="small">还没有操作记录。去货架试用任一智能体，记录会出现在这里。</td></tr>`}
@@ -850,13 +1115,16 @@ function Manage() {
 /* ---------------- 根组件 ---------------- */
 function App() {
   const route = useHash(); const s = useStore();
-  const Page = route === "kb" ? KB : route === "manage" ? Manage : { mask: Mask, qa: QA, script: Script, minutes: Minutes, credit: Credit, wealth: Wealth, branch: Branch, consumer: Consumer, prompt: PromptGen }[route] || Home;
+  const ag = AG[route];
+  const bankPage = { mask: Mask, qa: QA, script: Script, minutes: Minutes, credit: Credit, wealth: Wealth, branch: Branch, consumer: Consumer, prompt: PromptGen }[route];
+  const indId = route.startsWith("ind/") ? route.slice(4) : null;
+  const page = route === "kb" ? html`<${KB}/>` : route === "manage" ? html`<${Manage}/>` : bankPage ? html`<${bankPage}/>` : ag && ag.gen ? html`<${Gen} a=${ag}/>` : indId && INDM[indId] ? html`<${Home} ind=${indId}/>` : html`<${Industries}/>`;
   useEffect(() => { if (AG[route] && !s.enabled[route]) { toast("需要管理员为你的岗位开通"); go("home"); } }, [route]);
   return html`<${React.Fragment}>
     <${Top} route=${route}/>
-    <div className="notice"><div className="wrap">培训演示：请只输入虚构内容，不要输入真实客户信息或行内资料。正式版部署在银行内网，数据不出行。</div></div>
-    <main key=${route}><${Page}/></main>
-    <footer><div className="wrap">银行智能体超市 · 培训演示版\u3000|\u3000脱敏、材料核对、财务勾稽、违规用语检查在浏览器本机完成；问答与写作调用服务器配置的大模型，不保存对话内容。</div></footer>
+    <div className="notice"><div className="wrap">培训演示，无需登录：请只输入虚构或公开内容，不要输入真实的客户、患者、企业、单证信息或内部资料。正式版在本单位内网私有化部署，数据不出单位。</div></div>
+    <main key=${route}>${page}</main>
+    <footer><div className="wrap">行业智能体超市 · 培训演示版\u3000|\u3000金融 · 医疗 · 海关 · 工匠\u3000|\u3000脱敏、拦截、材料核对、违规用语检查在浏览器本机完成；写作与问答调用平台统一配置的大模型，不保存对话内容。</div></footer>
     ${s.toast ? html`<div className="toast" role="status">${s.toast}</div>` : null}
   </${React.Fragment}>`;
 }

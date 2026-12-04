@@ -1,5 +1,5 @@
 /* 银行智能体超市 · three.js 场景
- * stage(canvas)：首页的全息展台（银行图标、旋转光环、阶梯台座、粒子与城市天际线）
+ * stage(canvas, kind)：首页的全息展台（行业图标、旋转光环、阶梯台座、粒子与城市天际线）
  * core(canvas, color)：智能体工作台中间的“智能核心”（会随运行状态加速、变色）
  */
 import * as THREE from "three";
@@ -49,23 +49,41 @@ function dashedCircle(r, color, opacity, segs = 120, gap = 3) {
   const g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color, dashSize: gap, gapSize: gap * 0.8, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })); l.computeLineDistances(); return l;
 }
 
-/* 银行建筑图标：台基、立柱、三角山花，放在玻璃方块里 */
-function bankIcon() {
+/* 展台中心图标：bank 银行建筑 / med 医疗十字 / customs 盾牌 / craft 齿轮 / hub 行业总入口，都放在玻璃方块里 */
+function stageIcon(kind) {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x3a8dff, emissiveIntensity: 0.9, metalness: 0.2, roughness: 0.25 });
-  const slab = (w, h, d, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.y = y; g.add(m); };
-  slab(5.2, 0.35, 1.6, -2.2); slab(4.6, 0.3, 1.4, -1.85);
-  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 2.7, 20), mat); c.position.set(-1.65 + i * 1.1, -0.35, 0); g.add(c); }
-  slab(4.8, 0.3, 1.4, 1.15);
-  const sh = new THREE.Shape(); sh.moveTo(-2.6, 0); sh.lineTo(2.6, 0); sh.lineTo(0, 1.45); sh.lineTo(-2.6, 0);
-  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false }), mat); roof.position.set(0, 1.32, -0.6); g.add(roof);
+  const slab = (w, h, d, y, x = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, 0); g.add(m); return m; };
+  const extrude = (sh, depth) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }), mat); m.position.z = -depth / 2; g.add(m); return m; };
+  if (kind === "med") {
+    slab(1.5, 4.6, 1.3, 0); slab(4.6, 1.5, 1.3, 0);
+  } else if (kind === "customs") {
+    const sh = new THREE.Shape(); sh.moveTo(0, 2.6); sh.lineTo(2.3, 1.8); sh.lineTo(2.1, -0.4); sh.quadraticCurveTo(1.6, -2.1, 0, -2.8); sh.quadraticCurveTo(-1.6, -2.1, -2.1, -0.4); sh.lineTo(-2.3, 1.8); sh.lineTo(0, 2.6);
+    const hole = new THREE.Path(); hole.moveTo(-0.9, 0.1); hole.lineTo(-0.3, -0.6); hole.lineTo(1.0, 0.9); hole.lineTo(0.8, 1.1); hole.lineTo(-0.3, -0.1); hole.lineTo(-0.7, 0.3); hole.lineTo(-0.9, 0.1); sh.holes.push(hole);
+    extrude(sh, 1.0);
+  } else if (kind === "craft") {
+    const sh = new THREE.Shape(); const T = 10;
+    for (let i = 0; i < T * 2; i++) { const a = i / (T * 2) * Math.PI * 2, r = i % 2 ? 2.0 : 2.6, a2 = a + Math.PI / (T * 2); const p1 = [r * Math.cos(a), r * Math.sin(a)], p2 = [r * Math.cos(a2), r * Math.sin(a2)]; i ? sh.lineTo(...p1) : sh.moveTo(...p1); sh.lineTo(...p2); }
+    const hole = new THREE.Path(); hole.absarc(0, 0, 0.9, 0, Math.PI * 2, true); sh.holes.push(hole);
+    extrude(sh, 1.0);
+  } else if (kind === "hub") {
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.7), mat); g.add(core);
+    const wire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.7, 0)), lineMat(0x9be7ff, 0.9)); g.add(wire);
+    [[-2.2, 2.2], [2.2, 2.2], [-2.2, -2.2], [2.2, -2.2]].forEach(([x, y]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), mat); m.position.set(x, y, 0); g.add(m); });
+  } else {
+    slab(5.2, 0.35, 1.6, -2.2); slab(4.6, 0.3, 1.4, -1.85);
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 2.7, 20), mat); c.position.set(-1.65 + i * 1.1, -0.35, 0); g.add(c); }
+    slab(4.8, 0.3, 1.4, 1.15);
+    const sh = new THREE.Shape(); sh.moveTo(-2.6, 0); sh.lineTo(2.6, 0); sh.lineTo(0, 1.45); sh.lineTo(-2.6, 0);
+    const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false }), mat); roof.position.set(0, 1.32, -0.6); g.add(roof);
+  }
   const box = new THREE.Mesh(new THREE.BoxGeometry(7.2, 7.2, 2.6), new THREE.MeshStandardMaterial({ color: 0x1d6dff, transparent: true, opacity: 0.18, emissive: 0x0b3a99, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.3, depthWrite: false }));
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(7.2, 7.2, 2.6)), lineMat(0x7fd6ff, 0.9));
   g.add(box, edges);
   return g;
 }
 
-export function stage(canvas) {
+export function stage(canvas, kind) {
   const S = base(canvas, MOBILE ? 52 : 40);
   const { scene, camera } = S;
   scene.fog = new THREE.FogExp2(0x040b1c, 0.012);
@@ -95,7 +113,7 @@ export function stage(canvas) {
   const beam = add(new THREE.Mesh(new THREE.CylinderGeometry(4.2, 7.5, 22, 48, 1, true), new THREE.MeshBasicMaterial({ map: beamTexture(), color: 0x55c8ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
   beam.position.y = 2.5; beam.scale.y = 0.9; root.add(beam);
   /* 银行图标与环绕光轨 */
-  const IY = MOBILE ? 12.5 : 12; const icon = bankIcon(); icon.position.y = IY; icon.scale.setScalar(MOBILE ? 1 : 1.15); root.add(icon);
+  const IY = MOBILE ? 12.5 : 12; const icon = stageIcon(kind); icon.position.y = IY; icon.scale.setScalar(MOBILE ? 1 : 1.15); root.add(icon);
   const halo = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture("rgba(80,170,255,1)"), color: 0x3a8dff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending })));
   halo.scale.set(24, 24, 1); halo.position.y = IY; root.add(halo);
   const orbit = new THREE.Group(); orbit.position.y = IY - 0.2; orbit.rotation.set(1.25, 0, 0.32); root.add(orbit);
