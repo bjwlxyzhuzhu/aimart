@@ -3,9 +3,8 @@
 守住保密红线 · 只用公开材料。面向海关关员的智能体货架：合规拦截网关是入口，其余四个助手的输入都先过网关判定。
 
 - 线上地址：https://haiguan.app.tokenone.work
-- 镜像：`ghcr.io/bjwlxyzhuzhu/aibank-haiguan:latest`（推送 main 后由 GitHub Actions 自动构建）
-- 首页 `/` 是 3D 塔楼门户（四块频道面板 + 入口环，配色沿用本平台浅色主题），工作台在 `/app`；旧的 `/#/…` 链接会自动跳到 `/app#/…`。塔楼引擎在 `public/core/tower/`（三个平台共用），本平台的配色和页面内容在 `public/assets/tower-config.js`。
-- 总入口：顶栏“行业超市”回到 https://aibank.app.tokenone.work/
+- 镜像：`ghcr.io/bjwlxyzhuzhu/aimart-haiguan:latest`（推送 main 后由 GitHub Actions 自动构建）
+- 总入口：顶栏“行业超市”回到 https://aimart.app.tokenone.work/
 
 ## 智能体
 
@@ -47,7 +46,7 @@ npm test
 
 ## Portainer 部署
 
-1. 首次部署前在 GitHub → Packages → aibank-haiguan → Package settings 把镜像设为 Public（或在 Portainer 配置 ghcr.io 登录）。
+1. 首次部署前在 GitHub → Packages → aimart-haiguan → Package settings 把镜像设为 Public（或在 Portainer 配置 ghcr.io 登录）。
 2. Portainer → Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，填写 `ADMIN_PASSWORD`、`LLM_*`。
 3. 宿主机端口 8092，数据卷 `/opt/haiguan:/data`（知识库文件在 `/opt/haiguan/kb/`）。反向代理把 `haiguan.app.tokenone.work` 指到 8092。
 4. 更新：推送 main → 等 Actions 构建完成 → Stack 点 “Pull and redeploy”。

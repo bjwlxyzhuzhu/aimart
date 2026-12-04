@@ -1,11 +1,12 @@
 services:
-  aibank:
-    image: ghcr.io/bjwlxyzhuzhu/aibank:latest
-    container_name: aibank
+  aimart:
+    image: ghcr.io/bjwlxyzhuzhu/aimart:latest
+    container_name: aimart
     restart: unless-stopped
     ports:
       - "8090:80"
     volumes:
+      # 数据目录沿用原来的 /opt/aibank，改名后不用搬数据
       - /opt/aibank:/data
     environment:
       TZ: Asia/Shanghai

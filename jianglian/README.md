@@ -3,8 +3,7 @@
 查保密 · 脱敏 · 工匠作答，原文不出本机。面向制造业一线工人、班组长、工匠和企业管理员的工匠智能体货架（Web 版，J1–J5）。移动端 MVP 仍在 AIshalong 的 `/jianglian/`。
 
 - 线上地址：https://jianglian.app.tokenone.work
-- 镜像：`ghcr.io/bjwlxyzhuzhu/aibank-jianglian:latest`（推送 main 后由 GitHub Actions 自动构建）
-- 首页 `/` 是 3D 塔楼门户（四块频道面板 + 入口环，配色沿用本平台浅色主题），工作台在 `/app`；旧的 `/#/…` 链接会自动跳到 `/app#/…`。塔楼引擎在 `public/core/tower/`（三个平台共用），本平台的配色和页面内容在 `public/assets/tower-config.js`。
+- 镜像：`ghcr.io/bjwlxyzhuzhu/aimart-jianglian:latest`（推送 main 后由 GitHub Actions 自动构建）
 
 ## 页面
 
@@ -63,7 +62,7 @@ npm test
 
 ## Portainer 部署
 
-1. 首次部署前在 GitHub → Packages → aibank-jianglian → Package settings 把镜像设为 Public（或在 Portainer 里配置 ghcr.io 登录）。
+1. 首次部署前在 GitHub → Packages → aimart-jianglian → Package settings 把镜像设为 Public（或在 Portainer 里配置 ghcr.io 登录）。
 2. Portainer → Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，填 `ADMIN_PASSWORD`、`LLM_*`。
 3. 宿主机端口 8093，数据卷 `/opt/jianglian:/data`。反向代理把 `jianglian.app.tokenone.work` 指到 8093。
 4. 更新：推送 main → 等 Actions 构建完成 → Portainer 里对 Stack 点 “Pull and redeploy”。

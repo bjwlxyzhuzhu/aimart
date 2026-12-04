@@ -1,4 +1,8 @@
-# 行业智能体超市 · 培训演示版
+# 行业智能体超市（aimart）· 培训演示版
+
+- 线上地址：https://aimart.app.tokenone.work （原 aibank.app.tokenone.work）
+- 首页 `/` 是 3D 塔楼：金融、医疗（呼吸科）、海关、工匠四块面板是各平台的截图，绕塔转动；点击面板飞出后跳到对应的完整平台。金融进入本服务的 `/app#ind/bank`，医疗、海关、工匠进入 huxi / haiguan / jianglian 三个独立平台。塔楼代码与配置在 `tower/`（`tower/config.js` 改面板、颜色和链接）。
+- 原来的行业超市页面在 `/app`，旧的 `/#home`、`/#ind/…` 链接会自动跳过去；其中医疗、海关、工匠卡片直接进入完整平台。
 
 进门先选行业：**金融（银行）、医疗（呼吸科）、海关、工匠**，再按岗位挑智能体进入各自的演示工作台。大模型通道、API Key 与管理员账号由整个平台统一在 `/admin` 配置；体验端无需登录。
 
@@ -35,9 +39,9 @@
 
 | 目录 | 平台 | 端口 | 线上地址 | 镜像 |
 | --- | --- | --- | --- | --- |
-| `huxi/` | 呼吸科智能体超市 | 8091 | https://huxi.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aibank-huxi:latest` |
-| `haiguan/` | 关员智能体超市 | 8092 | https://haiguan.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aibank-haiguan:latest` |
-| `jianglian/` | 匠链 Web | 8093 | https://jianglian.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aibank-jianglian:latest` |
+| `huxi/` | 呼吸科智能体超市 | 8091 | https://huxi.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aimart-huxi:latest` |
+| `haiguan/` | 关员智能体超市 | 8092 | https://haiguan.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aimart-haiguan:latest` |
+| `jianglian/` | 匠链 Web | 8093 | https://jianglian.app.tokenone.work | `ghcr.io/bjwlxyzhuzhu/aimart-jianglian:latest` |
 
 每个子文件夹是独立的 Node 服务，有自己的 Dockerfile、测试和 Portainer 编排文件（`<目录>/docker-compose.portainer.yml`）。改动子文件夹后由 `.github/workflows/platforms.yml` 构建三个镜像；根目录的银行/行业超市镜像只在根目录文件变化时构建。
 
@@ -65,12 +69,12 @@ node server.js            # 默认端口 8080，数据目录 ./data
 Docker：
 
 ```sh
-docker run -d --name aibank --restart unless-stopped -p 8090:80 -v /opt/aibank:/data ghcr.io/bjwlxyzhuzhu/aibank:latest
+docker run -d --name aimart --restart unless-stopped -p 8090:80 -v /opt/aibank:/data ghcr.io/bjwlxyzhuzhu/aimart:latest
 ```
 
-Portainer：Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，再把域名（如 `aibank.app.tokenone.work`）反代到宿主机 8090 端口。
+Portainer：Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，再把域名（如 `aimart.app.tokenone.work`）反代到宿主机 8090 端口。
 
-推送到 `main` 后，GitHub Actions 自动构建并发布镜像 `ghcr.io/bjwlxyzhuzhu/aibank:latest`。
+推送到 `main` 后，GitHub Actions 自动构建并发布镜像 `ghcr.io/bjwlxyzhuzhu/aimart:latest`。
 
 ## 接入大模型
 

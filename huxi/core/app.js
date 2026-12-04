@@ -8,7 +8,7 @@ const gate = require("./gate");
 const stats = require("./stats");
 const admin = require("./admin");
 
-const CORE_VERSION = "1.1.0";
+const CORE_VERSION = "1.0.0";
 const PUB_FIELDS = ["id", "name", "sub", "desc", "roles", "icon", "layout", "order", "online", "featured", "author", "version", "tags", "custom"];
 
 /** 智能体登记表：代码里的定义（含规则版兜底）+ /data/agents.json 里的上架状态、排序、提示词覆盖 */

@@ -1,6 +1,6 @@
 services:
   huxi:
-    image: ghcr.io/bjwlxyzhuzhu/aibank-huxi:latest
+    image: ghcr.io/bjwlxyzhuzhu/aimart-huxi:latest
     container_name: huxi
     restart: unless-stopped
     ports:

@@ -834,11 +834,10 @@ function Industries() {
   <div className="wrap" style=${{ marginTop: -150, position: "relative", zIndex: 3 }}>
     <div className="inds" role="list" aria-label="选择行业">
       ${INDUSTRIES.map((x, i) => { const list = live(x.id); return html`<div key=${x.id} role="listitem" className=${"ind" + (i === cur ? " on" : "")} style=${{ "--ac": x.color, animationDelay: i * 80 + "ms" }} onMouseEnter=${() => setCur(i)} onFocus=${() => setCur(i)}>
-        <div className="ih"><div className="ic"><${Icon} n=${x.icon}/></div><div><h2><a className="stretch" href=${"#ind/" + x.id}>${x.name}</a></h2><span className="small">${x.sub}</span></div></div>
+        <div className="ih"><div className="ic"><${Icon} n=${x.icon}/></div><div><h2><a className="stretch" href=${x.full || "#ind/" + x.id}>${x.name}</a></h2><span className="small">${x.sub}</span></div></div>
         <p>${x.tagline}</p>
         <div className="mt">${list.slice(0, 4).map(a => html`<span key=${a.id} className="chip c">${a.name}</span>`)}${list.length > 4 ? html`<span className="chip">+${list.length - 4}</span>` : null}</div>
-        <div className="mf"><span className="small">${list.length} 个智能体 · ${x.gate}</span><span className="go2">在线体验 ›</span></div>
-        ${x.full ? html`<a className="full" href=${x.full} target="_blank" rel="noopener" aria-label=${"进入" + x.title + "完整平台（新窗口打开）"}>进入完整平台 ↗</a>` : null}
+        <div className="mf"><span className="small">${list.length} 个智能体 · ${x.gate}</span><span className="go2">${x.full ? "进入完整平台 ↗" : "在线体验 ›"}</span></div>
       </div>`; })}
       <div className="ind soon" role="listitem"><div className="ih"><div className="ic"><${Icon} n="spark"/></div><div><h2>更多行业</h2><span className="small">教育 · 政务 · 政法 陆续上架</span></div></div><p>每个行业先过合规底座，再按岗位上架业务智能体；正式版在本单位内网私有化部署。</p></div>
     </div>

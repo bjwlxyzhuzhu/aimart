@@ -81,7 +81,8 @@ function isAdmin(req) { const t = getCookie(req, "aibank_admin"); const exp = t 
 /* ---------- 静态文件（白名单） ---------- */
 const JS = "text/javascript; charset=utf-8";
 const STATIC = {
-  "/": ["index.html", "text/html; charset=utf-8"],
+  "/": ["tower/index.html", "text/html; charset=utf-8"],
+  "/app": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
   "/admin": ["admin.html", "text/html; charset=utf-8"],
   "/admin.html": ["admin.html", "text/html; charset=utf-8"],
@@ -96,6 +97,17 @@ const STATIC = {
   "/vendor/pdf.worker.mjs": ["node_modules/pdfjs-dist/build/pdf.worker.min.mjs", JS],
   "/vendor/mammoth.js": ["node_modules/mammoth/mammoth.browser.min.js", JS]
 };
+
+/* 首页塔楼：/tower/ 下的文件按扩展名放行，不允许跳出目录 */
+const TOWER_TYPES = { ".html": "text/html; charset=utf-8", ".js": JS, ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
+function towerFile(p) {
+  if (!p.startsWith("/tower/") || p.includes("..") || p.includes("\\")) return null;
+  const type = TOWER_TYPES[path.extname(p).toLowerCase()];
+  if (!type) return null;
+  const rel = p.slice(1);
+  try { if (!fs.statSync(path.join(ROOT, rel)).isFile()) return null; } catch { return null; }
+  return [rel, type];
+}
 
 /* ---------- 模型调用 ---------- */
 async function runAgent(req, res) {
@@ -230,10 +242,10 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/kb/tag" && req.method === "POST") return await kbTag(req, res);
     if (url.pathname.startsWith("/api/admin/")) return await admin(req, res, url);
     if (url.pathname.startsWith("/api/")) return sendJSON(res, 404, { error: "接口不存在" });
-    const hit = STATIC[url.pathname];
+    const hit = STATIC[url.pathname] || towerFile(url.pathname);
     if (hit && (req.method === "GET" || req.method === "HEAD")) {
       const data = await fsp.readFile(path.join(ROOT, hit[0]));
-      res.writeHead(200, { "Content-Type": hit[1], "Cache-Control": hit[0].endsWith(".html") || !hit[0].startsWith("node_modules") ? "no-cache" : "public, max-age=86400" });
+      res.writeHead(200, { "Content-Type": hit[1], "Cache-Control": hit[0].endsWith(".html") || !/^(node_modules|tower\/(vendor|fonts|img))\//.test(hit[0]) ? "no-cache" : "public, max-age=86400" });
       return res.end(req.method === "HEAD" ? undefined : data);
     }
     res.writeHead(302, { Location: "/" }); res.end();

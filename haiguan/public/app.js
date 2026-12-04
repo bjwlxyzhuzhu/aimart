@@ -7,7 +7,7 @@
   const app = $("#app");
   const DISCL = "仅处理公开材料。涉密、内部敏感信息及个人信息不得输入。AI 结果须经本人审核。";
   const ROLES = ["全部", "现场关员", "综合岗", "宣讲岗", "调研岗"];
-  const LINKS = { aibank: "https://aibank.app.tokenone.work/", huxi: "https://huxi.app.tokenone.work/", jianglian: "https://jianglian.app.tokenone.work/" };
+  const LINKS = { aibank: "https://aimart.app.tokenone.work/app#ind/bank", huxi: "https://huxi.app.tokenone.work/", jianglian: "https://jianglian.app.tokenone.work/" };
   let AGENTS = [], CONTENT = {}, RULES = window.DEFAULT_RULES, cleanup = [], HANDOFF = null;
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(() => {});

@@ -1,6 +1,6 @@
 services:
   jianglian:
-    image: ghcr.io/bjwlxyzhuzhu/aibank-jianglian:latest
+    image: ghcr.io/bjwlxyzhuzhu/aimart-jianglian:latest
     container_name: jianglian
     restart: unless-stopped
     ports:

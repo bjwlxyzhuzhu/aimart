@@ -1,12 +1,11 @@
-/* 塔楼首页引擎（core v1.1.0）· 三个平台逐字一致。
-   平台差异全部在 /assets/tower-config.js：配色、天空、塔身文字、四块面板与页面内容。
-   Three.js 与字体放在本目录 vendor/、fonts/，不依赖任何外部 CDN（CSP script-src 'self'）。 */
+/* aimart 首页：3D 塔楼。四块面板是四个行业平台的截图，点击后面板飞出铺满屏幕，再跳到对应的完整平台。
+   配色、文字、面板与链接在 ./config.js；Three.js 与字体放在本目录 vendor/、fonts/，不依赖外部 CDN。 */
 import * as THREE from "./vendor/three/three.module.min.js";
 import { EffectComposer } from "./vendor/three/postprocessing/EffectComposer.js";
 import { RenderPass } from "./vendor/three/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "./vendor/three/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "./vendor/three/postprocessing/OutputPass.js";
-import CFG from "/assets/tower-config.js";
+import CFG from "./config.js";
 
 const $ = s => document.querySelector(s);
 const TOUCH = matchMedia("(hover: none), (pointer: coarse)").matches;
@@ -67,7 +66,10 @@ const PAGES = {}; const ORDER = [];
 CFG.pages.forEach((p, i) => { p.n = i + 1; PAGES[p.key] = p; ORDER.push(p.key); });
 CFG.contact.n = CFG.pages.length + 1; PAGES[CFG.contact.key] = CFG.contact;
 const H = { esc, art, cfg: CFG, agents: [] };
-const agentsReady = fetch("/api/agents").then(r => r.json()).then(j => { H.agents = (j.agents || []).filter(a => a.online !== false).sort((a, b) => (a.order || 99) - (b.order || 99)); }).catch(() => {});
+const IMGS = {};
+const imagesReady = Promise.all([...CFG.pages, CFG.contact].filter(p => p.img).map(p => new Promise(res => {
+  const im = new Image(); im.onload = () => { IMGS[p.key] = im; res(); }; im.onerror = () => res(); im.src = p.img;
+})));
 
 /* ---------------- DOM：HUD / 菜单 / 卡片 ---------------- */
 const ICON = {
@@ -80,6 +82,7 @@ function applyVars() {
   const U = CFG.ui, st = document.documentElement.style;
   const set = (k, v) => st.setProperty(k, v);
   set("--t-bg", U.bg); set("--t-ink", U.ink); set("--t-ink-2", U.ink2); set("--t-brand", U.brand); set("--t-on-brand", U.onBrand);
+  if (U.glass) set("--t-glass", U.glass); if (U.glassLine) set("--t-glass-line", U.glassLine);
   set("--t-accent", U.accent); set("--t-glow", hexA(U.brand, .45));
   set("--t-loader", `radial-gradient(120% 90% at 50% 100%, ${CFG.sky.horizon} 0%, ${CFG.sky.mid} 55%, ${CFG.sky.zenith} 100%)`);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", U.bg);
@@ -112,7 +115,7 @@ function renderPage(key) {
   card.style.setProperty("--pg", p.bg); card.style.setProperty("--ink", p.ink);
   card.style.setProperty("--pg-line", hexA(p.ink, .2)); card.style.setProperty("--pg-soft", "rgba(255,255,255,.3)");
   $("#crumb").textContent = `${CFG.short} / ${p.label}`;
-  $("#pgc").innerHTML = p.render(H);
+  $("#pgc").innerHTML = p.href ? `<div class="sec"><div class="kick rv" style="--d:0">${esc(p.en)} / ${esc(p.label)}</div><h1 class="big rv" style="--d:1"><i>${esc(p.face.script)}</i>${esc(p.face.title)}</h1><p class="rv" style="--d:2">正在进入 ${esc(p.face.sub || p.label)}…</p><p class="rv" style="--d:3"><a class="btn" href="${esc(p.href)}">没有自动跳转？点这里 →</a></p></div>` : p.render(H);
   $("#scroller").scrollTop = 0;
   card.setAttribute("role", "dialog"); card.setAttribute("aria-label", p.label);
   card.querySelectorAll(".acc-h").forEach(b => b.addEventListener("click", () => {
@@ -247,6 +250,7 @@ function panelTexture(p, w, h, rad) {
   g.textAlign = "left"; g.fillText(CFG.short, 44, Hh - 34);
   g.textAlign = "center"; g.fillText(p.foot || CFG.tagline, W / 2, Hh - 34);
   g.textAlign = "right"; g.fillText(TOUCH ? "轻点进入 →" : "点击进入 →", W - 44, Hh - 34);
+  if (p.img) return picturePanel(g, c, p, W, Hh);
   // 标题：中文粗体 + 英文手写体
   g.fillStyle = p.ink; g.textAlign = "left";
   const title = p.face.title, fs = title.length > 4 ? 104 : 124;
@@ -257,6 +261,22 @@ function panelTexture(p, w, h, rad) {
   g.strokeStyle = hexA(p.ink, .6); g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(sw + 18, -14); g.bezierCurveTo(sw + 80, -26, sw + 140, -4, sw + 200, -22); g.stroke();
   g.restore();
   drawMotif(g, p.face.motif, W - 190, Hh * .5 + 6, .95, p.ink);
+  return canvasTex(c);
+}
+
+function picturePanel(g, c, p, W, Hh) {
+  const im = IMGS[p.key], x = 40, y = 74, w = 560, h = Hh - 148;
+  g.save(); rrect(g, x, y, w, h, 26); g.clip();
+  g.fillStyle = hexA(p.ink, .15); g.fillRect(x, y, w, h);
+  if (im) { const s = Math.max(w / im.width, h / im.height), iw = im.width * s, ih = im.height * s; g.drawImage(im, x + (w - iw) / 2, y + (h - ih) * .2, iw, ih); }
+  const sh = g.createLinearGradient(0, y, 0, y + h); sh.addColorStop(0, "rgba(255,255,255,.12)"); sh.addColorStop(1, "rgba(0,0,0,.08)"); g.fillStyle = sh; g.fillRect(x, y, w, h);
+  g.restore();
+  g.strokeStyle = hexA(p.ink, .25); g.lineWidth = 2; rrect(g, x, y, w, h, 26); g.stroke();
+  const tx = 636;
+  g.fillStyle = hexA(p.ink, .72); g.textAlign = "left"; g.font = `500 17px ${MONO}`; g.fillText(p.face.kick || p.en.toUpperCase(), tx, 122);
+  g.fillStyle = p.ink; g.font = `800 112px ${CJK}`; g.fillText(p.face.title, tx - 4, 238);
+  g.save(); g.translate(tx + 6, 300); g.rotate(-.06); g.font = `64px Yellowtail, cursive`; g.fillStyle = hexA(p.ink, .78); g.fillText(p.face.script, 0, 0); g.restore();
+  g.font = `600 26px ${CJK}`; g.fillStyle = hexA(p.ink, .9); g.fillText(p.face.sub || "", tx, 346);
   return canvasTex(c);
 }
 
@@ -399,6 +419,20 @@ void main(){ vec3 d=normalize(vP); float e=d.y;
 }
 const skyGroup = new THREE.Group(); scene.add(skyGroup);
 skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), skyMaterial(1)));
+
+/* 星星（夜空时） */
+if (CFG.sky.stars) {
+  const n = TOUCH ? Math.round(CFG.sky.stars * .6) : CFG.sky.stars, pos = new Float32Array(n * 3), size = new Float32Array(n), ph = new Float32Array(n), r = rng(11);
+  for (let i = 0; i < n; i++) {
+    const u = r() * Math.PI * 2, y = -.02 + r() * 1.02, k = Math.sqrt(1 - y * y);
+    pos.set([Math.cos(u) * k * 800, y * 800, Math.sin(u) * k * 800], i * 3); size[i] = Math.pow(r(), 6) * 3.4 + .7; ph[i] = r() * 100;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("size", new THREE.BufferAttribute(size, 1)); g.setAttribute("ph", new THREE.BufferAttribute(ph, 1));
+  var starMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uPx: { value: renderer.getPixelRatio() } },
+    vertexShader: "attribute float size; attribute float ph; uniform float uT; uniform float uPx; varying float vA; varying float vS; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; float tw=.65+.35*sin(uT*(1.2+fract(ph)*2.5)+ph); vA=tw*smoothstep(-.02,.15,normalize(position).y); vS=size; gl_PointSize=size*uPx*1.6; }",
+    fragmentShader: "varying float vA; varying float vS; void main(){ vec2 d=gl_PointCoord-.5; float a=smoothstep(.5,0.,length(d)); vec3 c=vS>2.6?vec3(1.,.95,.85)*1.8:vec3(.8,.85,1.); gl_FragColor=vec4(c*a*vA,a*vA); }" });
+  skyGroup.add(new THREE.Points(g, starMat));
+}
 
 /* 云：少量世界空间精灵 */
 function cloudTex(seed) {
@@ -594,7 +628,7 @@ function open(key, fromPop) {
   renderPage(key);
   const card = $("#card"); card.classList.remove("vis", "show", "fade", "hide-content");
   $("#hud").classList.add("hide"); hideTip();
-  if (!fromPop) setHash(key);
+  if (!fromPop && !P.p.href) setHash(key);
   whoosh(false);
   P.hover = 0; P.U.uGlow.value = 0; P.mesh.position.set(0, 0, 0); P.mesh.scale.setScalar(P.contact ? .25 : 1);
   const Tt = computeTarget();
@@ -608,7 +642,10 @@ function finishOpen() {
   state = "open"; $("#gl").className = "out";
   requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("show")));
   $("#scroller").focus({ preventScroll: true });
+  if (flight.P.p.href) setTimeout(() => { location.href = flight.P.p.href; }, 260);
 }
+// 从平台按“返回”回来时，页面可能是缓存里的展开状态：直接重载
+addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 function close() {
   return new Promise(res => {
     if (state !== "open" || !flight) return res();
@@ -759,6 +796,7 @@ function frame() {
   anim.glow.scale.setScalar(.9 + .5 * blink); anim.glow.material.opacity = .25 + .75 * blink;
   anim.pulses.forEach(p => { const ph = (tt * .38 + p.userData.off) % 1; p.scale.setScalar(.12 + ph * 2.1); p.material.opacity = (1 - ph) * (1 - ph) * .5; });
   anim.shaftLights.forEach((l, i) => { l.material.color.setRGB(...T.rim).multiplyScalar(.4 + .6 * (.5 + .5 * Math.sin(tt * 2 - i * .8))); });
+  if (typeof starMat !== "undefined") starMat.uniforms.uT.value = tt;
   clouds.forEach(s => { s.position.x += s.userData.sp * dt; if (s.position.x > s.userData.x0 + 14) s.position.x = s.userData.x0 - 14; });
   composer.render();
   requestAnimationFrame(frame);
@@ -766,7 +804,7 @@ function frame() {
 
 /* ---------------- 启动 ---------------- */
 (async () => {
-  await Promise.all([fontsReady, agentsReady]);
+  await Promise.all([fontsReady, imagesReady]);
   buildTower(); buildPanels(); resize(); wire();
   loader.target = 100;
   composer.render();

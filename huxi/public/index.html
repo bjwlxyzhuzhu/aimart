@@ -5,23 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>呼吸科智能体超市 · 先脱敏 · 再问AI · 医护核对</title>
 <meta name="description" content="面向呼吸科医护人员的智能体超市：病历脱敏、交班记录、健康宣教、出院随访、文献科研、课题申报。患者信息先在本机脱敏再发送。">
-<meta name="theme-color" content="#EAF7F5">
+<meta name="theme-color" content="#12A39A">
 <meta property="og:title" content="呼吸科智能体超市">
 <meta property="og:description" content="先脱敏 · 再问AI · 医护核对">
 <meta property="og:image" content="/assets/cover.jpg">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<script src="/core/tower/redir.js"></script>
-<link rel="stylesheet" href="/core/tower/tower.css">
-<link rel="modulepreload" href="/core/tower/vendor/three/three.module.min.js">
+<link rel="stylesheet" href="/core/ui.css">
+<link rel="stylesheet" href="/assets/theme.css">
 </head>
-<body class="tower">
-<canvas id="gl" tabindex="0" aria-label="一座白天的塔楼，四块频道面板绕着它转动；点击面板进入对应页面"></canvas>
-<div id="loader"><div class="lc"><div class="pct">0%</div><div class="bar"><i></i></div><div class="msg"></div></div></div>
-<div id="hud"></div>
-<div id="tip" aria-hidden="true"></div>
-<div id="menu" role="menu" aria-label="频道"></div>
-<section id="card" aria-modal="true"></section>
-<noscript><p style="padding:40px;font:16px system-ui">需要开启 JavaScript。<a href="/app">直接进入工作台</a></p></noscript>
-<script type="module" src="/core/tower/tower.js"></script>
+<body>
+<header class="top"><div class="top-in">
+  <a class="logo" href="#/"><span class="logo-mk" id="logoMk"></span>呼吸科智能体超市</a>
+  <nav class="nav" aria-label="主导航">
+    <a href="#/" data-nav="home">首页</a><a href="#/square" data-nav="square">智能体广场</a><a href="#/guide" data-nav="guide">使用指南</a><a href="#/help" data-nav="help">帮助中心</a>
+  </nav>
+  <div class="top-act">
+    <button class="iconbtn" id="searchBtn" aria-label="搜索智能体"></button>
+    <button class="iconbtn" id="userBtn" aria-label="用户菜单" aria-haspopup="true"></button>
+    <div class="searchbox" id="searchBox" hidden><input class="input" id="searchIn" placeholder="搜索智能体，回车查看" aria-label="搜索"></div>
+    <div class="menu" id="userMenu" hidden><a href="/admin" id="adminLink"></a></div>
+  </div>
+</div></header>
+<main id="app" class="wrap" tabindex="-1"></main>
+<nav class="mnav" aria-label="底部导航"><a href="#/" data-nav="home"></a><a href="#/square" data-nav="square"></a><a href="#/guide" data-nav="guide"></a><a href="#/help" data-nav="help"></a></nav>
+<footer class="foot">呼吸科智能体超市 · 患者信息先在本机脱敏再发送 · AI 生成内容仅供参考，须由医护人员核对后使用</footer>
+<script src="/core/redact.js"></script>
+<script src="/core/gate.js"></script>
+<script src="/core/icons.js"></script>
+<script src="/core/api.js"></script>
+<script src="/core/flow.js"></script>
+<script src="/core/docx.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 services:
   haiguan:
-    image: ghcr.io/bjwlxyzhuzhu/aibank-haiguan:latest
+    image: ghcr.io/bjwlxyzhuzhu/aimart-haiguan:latest
     container_name: haiguan
     restart: unless-stopped
     ports:
