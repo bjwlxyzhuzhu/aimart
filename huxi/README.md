@@ -4,6 +4,7 @@
 
 - 线上地址：https://huxi.app.tokenone.work
 - 镜像：`ghcr.io/bjwlxyzhuzhu/aibank-huxi:latest`（推送 main 后由 GitHub Actions 自动构建）
+- 首页 `/` 是 3D 塔楼门户（四块频道面板 + 入口环，配色沿用本平台浅色主题），工作台在 `/app`；旧的 `/#/…` 链接会自动跳到 `/app#/…`。塔楼引擎在 `public/core/tower/`（三个平台共用），本平台的配色和页面内容在 `public/assets/tower-config.js`。
 
 ## 智能体
 
