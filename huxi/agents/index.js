@@ -182,6 +182,6 @@ const medGrant = {
   }
 };
 
-module.exports = [medRedact, medHandover, medEdu, medFollowup, medResearch, medGrant];
+module.exports = [medRedact, medHandover, medEdu, medFollowup, medResearch, medGrant, ...require("./doctor")];
 module.exports.FOLLOWUP_DX = Object.keys(FU);
 module.exports.EDU_DISEASES = Object.keys(EDU);

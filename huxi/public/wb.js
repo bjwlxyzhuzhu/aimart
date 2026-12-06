@@ -16,7 +16,7 @@
   const pById = id => D.patients.find(p => p.id === id);
   const refresh = () => { VIEWS[CUR.sub](CUR.pane, CUR.q); rail(); navBadges(); const h = $("#wbHello"); if (h) h.innerHTML = headline(); };
 
-  const TABS = [["", "驾驶舱", "chart"], ["db", "专病库", "users"], ["fu", "随访台账", "calendar"], ["rehab", "肺康复", "walk"], ["pf", "肺功能质控", "wind"], ["smoke", "戒烟门诊", "smoke"], ["sleep", "睡眠初筛", "moon"], ["sci", "科研统计", "flask"], ["ledger", "创建台账", "trophy"]];
+  const TABS = [["", "驾驶舱", "chart"], ["db", "专病库", "users"], ["fu", "随访台账", "calendar"], ["rehab", "肺康复", "walk"], ["pf", "肺功能质控", "wind"], ["smoke", "戒烟门诊", "smoke"], ["sleep", "睡眠初筛", "moon"], ["sci", "科研统计", "flask"], ["ledger", "创建台账", "trophy"], ["me", "我的智能体", "spark"]];
 
   /** 默认选中：第一个逾期的，否则第一个 */
   function defaultPid() { const o = D.patients.find(x => C.status(x).overdue); return (o || D.patients[0] || {}).id || null; }
@@ -606,7 +606,9 @@
     });
   }
 
-  const VIEWS = { "": cockpit, db, fu, rehab, pf, smoke, sleep, sci, ledger };
+  const VIEWS = { "": cockpit, db, fu, rehab, pf, smoke, sleep, sci, ledger, me: (p, q) => window.DocAgent.render(p, q) };
+  /** 给“我的智能体”（doc.js）用的工作台内部接口 */
+  window.WBX = { data: () => D, save, pById, cur: () => CUR, select, refresh, badge, groupBadge, table, DX };
 
   /** 首页用的摘要 */
   function summary() { load(); const m = C.metrics(D.patients); return { n: m.n, standardRate: pct(m.standardRate), followRate: pct(m.followRate), overdue: m.overdue, rehab: rehabWindow().length }; }
