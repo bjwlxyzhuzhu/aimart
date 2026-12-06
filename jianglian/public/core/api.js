@@ -109,7 +109,7 @@
     const data = offline ? r : r.data;
     const chars = offline ? JSON.stringify(data).replace(/[{}\[\]",:]/g, "").length : r.chars;
     bump(agentId, { calls: 1, ms, chars, sens: items.length });
-    return { ok: true, data, demo: offline ? true : r.demo, note: offline ? "网络不可用，已使用本机示例输出" : r.note, ms, chars, sent, items, level, model: offline ? "" : r.model };
+    return { ok: true, data, demo: offline ? true : r.demo, note: offline ? "网络不可用，已使用本机示例输出" : r.note, ms, chars, sent, items, level, model: offline ? "" : r.model, usage: offline ? null : (r.usage || null) };
   }
 
   /* ---------- 本次会话统计（统计条） ---------- */

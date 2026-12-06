@@ -9,12 +9,12 @@ const stats = require("./stats");
 const admin = require("./admin");
 
 const CORE_VERSION = "1.2.0";
-const PUB_FIELDS = ["id", "name", "sub", "desc", "roles", "icon", "layout", "order", "online", "featured", "author", "version", "tags", "custom"];
+const PUB_FIELDS = ["id", "name", "sub", "desc", "roles", "icon", "layout", "order", "online", "featured", "author", "version", "tags", "custom", "shelf"];
 
 /** 智能体登记表：代码里的定义（含规则版兜底）+ /data/agents.json 里的上架状态、排序、提示词覆盖 */
 function registry(defs) {
   const byId = new Map(defs.map(d => [d.id, d]));
-  const seed = defs.map((d, i) => ({ id: d.id, name: d.name, sub: d.sub || "", desc: d.desc || "", roles: d.roles || [], icon: d.icon || "", layout: d.layout || "generic", order: d.order != null ? d.order : i + 1, online: d.online !== false, featured: !!d.featured, author: d.author || "", version: d.version || "", tags: d.tags || [], system: "" }));
+  const seed = defs.map((d, i) => ({ id: d.id, name: d.name, sub: d.sub || "", desc: d.desc || "", roles: d.roles || [], icon: d.icon || "", layout: d.layout || "generic", order: d.order != null ? d.order : i + 1, online: d.online !== false, featured: !!d.featured, author: d.author || "", version: d.version || "", tags: d.tags || [], shelf: d.shelf !== false, system: "" }));
   store.seedMerge("agents.json", seed);
   const all = () => store.read("agents.json", seed);
   return {
@@ -36,7 +36,7 @@ function registry(defs) {
         out.push(Object.assign({}, old, {
           name: String(x.name || old.name || id).slice(0, 40), sub: String(x.sub != null ? x.sub : old.sub || "").slice(0, 60), desc: String(x.desc != null ? x.desc : old.desc || "").slice(0, 300),
           roles: Array.isArray(x.roles) ? x.roles.map(String).slice(0, 10) : (old.roles || []), online: x.online !== false, order: Number(x.order) || 0, featured: !!x.featured,
-          system: String(x.system != null ? x.system : old.system || "").slice(0, 8000), icon: String(x.icon || old.icon || "").slice(0, 40), layout: byId.has(id) ? old.layout : "generic"
+          system: String(x.system != null ? x.system : old.system || "").slice(0, 8000), icon: String(x.icon || old.icon || "").slice(0, 40), shelf: old.shelf !== false, layout: byId.has(id) ? old.layout : "generic"
         }));
       }
       store.write("agents.json", out); return this.list(true);
@@ -110,14 +110,17 @@ function createApp(P) {
     const user = JSON.stringify({ input: String(input || ""), fields: fields || {} });
     const extra = def && def.context ? await def.context(input, fields || {}, ctx) : "";
     const msgs = [{ role: "system", content: sys }, { role: "user", content: (extra ? extra + "\n\n" : "") + user }];
+    const usage = { prompt: 0, completion: 0, total: 0 };
     for (let i = 0; i < 2; i++) {
       try {
-        let o = await llm.chatJSON(msgs, { timeout: 60000, maxTokens: def && def.maxTokens || 1800 });
+        const r = await llm.chatFull(msgs, { timeout: 60000, maxTokens: def && def.maxTokens || 1800 });
+        llm.addUsage(usage, r.usage);
+        let o = llm.parseJSON(r.text);
         if (o && def && def.post) o = def.post(o, input, fields || {}, ctx);
-        if (valid(o)) return { data: o, demo: false };
+        if (valid(o)) return { data: o, demo: false, usage };
       } catch (e) { if (e.name === "TimeoutError" || /abort/i.test(e.message)) break; }
     }
-    return { data: fallback(), demo: true, note: "模型暂不可用或返回格式不对，已切换为示例输出" };
+    return { data: fallback(), demo: true, usage, note: "模型暂不可用或返回格式不对，已切换为示例输出" };
   }
 
   app.post("/api/run/:id", limited("run", 30, 600e3), async (req, res) => {
@@ -130,7 +133,8 @@ function createApp(P) {
       const r = await runAgent(a, b.input, b.fields);
       const ms = Date.now() - t0, chars = JSON.stringify(r.data).replace(/[{}\[\]",:]/g, "").length;
       stats.record({ agent: id, ms, chars, verdict: c.level, demo: r.demo, cat: b.cat && String(b.cat).slice(0, 20) });
-      res.json({ ok: true, agent: id, data: r.data, demo: r.demo, note: r.note || "", ms, chars, model: r.demo ? "" : llm.effective().model });
+      if (r.usage && r.usage.total) { stats.bump("tokens", r.usage.total); stats.bump("tokens:" + id, r.usage.total); }
+      res.json({ ok: true, agent: id, data: r.data, demo: r.demo, note: r.note || "", ms, chars, model: r.demo && !(r.usage && r.usage.total) ? "" : llm.effective().model, usage: r.usage || null });
     } catch (e) {
       console.error(`[run] agent=${id} len=${String(b.input || "").length} ms=${Date.now() - t0} code=${e.code || e.name}`);
       res.status(500).json({ error: "生成失败，请稍后再试", code: "RUN_FAIL" });

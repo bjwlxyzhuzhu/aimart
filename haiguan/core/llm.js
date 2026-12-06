@@ -48,7 +48,7 @@ function update(b) {
   return view();
 }
 
-async function chat(messages, { timeout = 60000, maxTokens = 1800, temperature = 0.3, json = true } = {}) {
+async function chat(messages, { timeout = 60000, maxTokens = 1800, temperature = 0.3, json = true, full = false } = {}) {
   const c = effective();
   if (!c.apiKey || !c.baseUrl) { const e = new Error("未配置模型"); e.code = "NO_LLM"; throw e; }
   const body = { model: c.model, temperature, max_tokens: maxTokens, messages };
@@ -60,8 +60,13 @@ async function chat(messages, { timeout = 60000, maxTokens = 1800, temperature =
   }
   if (!r.ok) { const e = new Error("模型服务返回 " + r.status); e.code = "LLM_HTTP_" + r.status; throw e; }
   const j = await r.json();
-  return String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "");
+  const text = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "");
+  const u = j.usage || {};
+  return full ? { text, usage: { prompt: Number(u.prompt_tokens) || 0, completion: Number(u.completion_tokens) || 0, total: Number(u.total_tokens) || ((Number(u.prompt_tokens) || 0) + (Number(u.completion_tokens) || 0)) } } : text;
 }
+/** 同 chat，但带回本次消耗的 tokens：{ text, usage:{prompt, completion, total} } */
+const chatFull = (messages, opts) => chat(messages, Object.assign({}, opts, { full: true }));
+function addUsage(acc, u) { if (u) { acc.prompt += u.prompt || 0; acc.completion += u.completion || 0; acc.total += u.total || 0; } return acc; }
 
 function parseJSON(t) {
   const s = String(t || "").replace(/```(?:json)?/gi, "");
@@ -77,4 +82,4 @@ async function test() {
   return { ok: true, ms: Date.now() - t0, reply: reply.slice(0, 40), model: effective().model };
 }
 
-module.exports = { PROVIDERS, effective, configured, view, update, chat, chatJSON, parseJSON, test, mask, VERSION: "1.0.0" };
+module.exports = { PROVIDERS, effective, configured, view, update, chat, chatFull, addUsage, chatJSON, parseJSON, test, mask, VERSION: "1.0.0" };
