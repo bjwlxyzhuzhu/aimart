@@ -38,6 +38,7 @@
     const nav = path === "/" ? "home" : path.split("/")[1];
     $$("[data-nav]").forEach(a => a.setAttribute("aria-current", a.dataset.nav === nav ? "page" : "false"));
     window.scrollTo(0, 0);
+    app.classList.toggle("wb-wide", path === "/wb" || path.startsWith("/wb/"));
     if (path === "/") return home();
     if (path === "/square") return square(q.get("q") || "");
     if (path === "/guide") return guide();

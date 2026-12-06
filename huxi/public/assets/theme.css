@@ -221,13 +221,7 @@ body { background: radial-gradient(1200px 600px at 80% -10%, #D9F2EF 0%, transpa
 .wb-eyebrow svg { width: 16px; height: 16px; }
 .wb-acts, .wb-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .wb-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.wb-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-soft); }
-.wb-tabs::-webkit-scrollbar { display: none; }
-.wb-tabs a { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
-.wb-tabs a svg { width: 17px; height: 17px; }
-.wb-tabs a:hover { color: var(--brand); }
-.wb-tabs a[aria-current="page"] { background: var(--surface); color: var(--brand-strong); box-shadow: 0 1px 3px var(--shadow); }
-.page.wb, #wbPane { grid-template-columns: minmax(0, 1fr); }
+#wbPane { grid-template-columns: minmax(0, 1fr); }
 #wbPane { display: grid; gap: 18px; }
 .wb-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .wb-kpis .stat span { line-height: 1.35; }
@@ -308,3 +302,139 @@ body { background: radial-gradient(1200px 600px at 80% -10%, #D9F2EF 0%, transpa
   .wb-teaser { padding: 20px; }
   .wb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- 工作台三栏外壳（左导航 · 中内容 · 右患者栏） ---------- */
+.wrap.wb-wide { max-width: 1640px; }
+.wb-shell { display: grid; grid-template-columns: 216px minmax(0, 1fr) 300px; gap: 20px; align-items: start; padding: 22px 0 40px; }
+.wb-side { position: sticky; top: 84px; display: grid; gap: 14px; }
+.wb-brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 10px; text-decoration: none; color: var(--ink); }
+.wb-brand .si { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, #2BC0B4, var(--brand-strong)); color: var(--on-brand); box-shadow: 0 8px 18px -10px var(--brand); }
+.wb-brand .si svg { width: 22px; height: 22px; }
+.wb-brand b { display: block; font-size: 16px; } .wb-brand small { display: block; font-size: 12px; color: var(--ink-3); }
+.wb-nav { display: grid; gap: 2px; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line-soft); box-shadow: 0 1px 2px var(--shadow); }
+.wb-nav a { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 14px; transition: background .15s, color .15s; }
+.wb-nav a svg { width: 18px; height: 18px; }
+.wb-nav a:hover { background: var(--surface-2); color: var(--brand-strong); }
+.wb-nav a[aria-current="page"] { background: var(--brand); color: var(--on-brand); box-shadow: 0 6px 14px -8px var(--brand); }
+.wb-nav em { font-style: normal; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-grid; place-items: center; background: var(--surface-2); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.wb-nav em:empty { display: none; }
+.wb-nav em.red { background: var(--red-bg); color: var(--red); } .wb-nav em.yellow { background: var(--yellow-bg); color: var(--yellow); }
+.wb-nav a[aria-current="page"] em { background: color-mix(in srgb, var(--on-brand) 22%, transparent); color: var(--on-brand); }
+.wb-demo { padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--brand-soft) 60%, var(--surface)); border: 1px dashed var(--line); font-size: 12px; line-height: 1.6; color: var(--ink-2); display: grid; gap: 8px; }
+.wb-demo b { display: inline-flex; align-items: center; gap: 4px; color: var(--brand-strong); font-size: 13px; } .wb-demo b svg { width: 15px; height: 15px; }
+.wb-demo .btn { justify-self: start; }
+.wb-main { min-width: 0; display: grid; gap: 18px; }
+.wb-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.wb-head h2 { font-size: 24px; line-height: 1.3; } .wb-head h2 a { color: var(--red); }
+.wb-search { position: relative; width: min(280px, 100%); }
+.wb-search span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); display: grid; } .wb-search span svg { width: 17px; height: 17px; }
+.wb-search .input { padding-left: 38px; border-radius: 999px; }
+.wb-rail { position: sticky; top: 84px; display: grid; gap: 14px; max-height: calc(100vh - 100px); overflow: auto; scrollbar-width: thin; padding-bottom: 2px; }
+/* 当前患者卡 */
+.wb-prof { padding: 16px; display: grid; gap: 12px; }
+.wb-prof-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.wb-prof-h b { display: block; font-size: 17px; } .wb-prof-h span { font-size: 12px; color: var(--ink-3); }
+.wb-ava { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); box-shadow: inset 0 0 0 2px var(--surface), 0 0 0 2px var(--brand-soft); }
+.wb-ava.asthma { background: #E6EEFB; color: #3D6FB6; box-shadow: inset 0 0 0 2px var(--surface), 0 0 0 2px #E6EEFB; }
+.wb-ava svg { width: 24px; height: 24px; }
+.wb-prof-kv { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wb-prof-kv div { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.wb-prof-kv dt { font-size: 11px; color: var(--ink-3); } .wb-prof-kv dd { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wb-prof-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.wb-prof-l li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .wb-prof-l li > span:first-child { width: 72px; color: var(--ink-3); }
+.wb-ok, .wb-gap { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; padding: 8px 10px; border-radius: 10px; line-height: 1.5; }
+.wb-ok { background: var(--green-bg); color: var(--green); } .wb-gap { background: var(--red-bg); color: var(--red); }
+.wb-ok svg, .wb-gap svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.wb-prof-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.wb-prof-more { display: inline-flex; align-items: center; gap: 2px; justify-self: start; } .wb-prof-more svg { width: 15px; height: 15px; }
+/* 随访日历 */
+.wb-cal, .wb-todo { padding: 14px; display: grid; gap: 10px; }
+.wb-cal-h { display: flex; align-items: center; gap: 6px; } .wb-cal-h b { margin-right: auto; font-size: 15px; } .wb-cal-h > span { font-size: 13px; color: var(--ink-2); }
+.wb-cal-h .iconbtn { width: 30px; height: 30px; } .wb-cal-h .iconbtn svg { width: 16px; height: 16px; }
+.wb-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+.wb-cal-g em { font-style: normal; font-size: 11px; color: var(--ink-3); padding: 2px 0; }
+.wb-cal-g button { position: relative; aspect-ratio: 1; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.wb-cal-g button:hover { background: var(--surface-2); }
+.wb-cal-g button small { position: absolute; right: 2px; top: 1px; font-size: 9px; font-weight: 700; line-height: 1; }
+.wb-cal-g button.has { background: var(--brand-soft); color: var(--brand-strong); font-weight: 700; }
+.wb-cal-g button.late { background: var(--red-bg); color: var(--red); font-weight: 700; }
+.wb-cal-g button.today { box-shadow: inset 0 0 0 2px var(--brand); }
+.wb-cal-g button.on { background: var(--brand); color: var(--on-brand); }
+.wb-cal-l { display: grid; gap: 6px; border-top: 1px dashed var(--line-soft); padding-top: 10px; }
+.wb-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--surface); font: inherit; font-size: 13px; text-align: left; cursor: pointer; color: var(--ink); }
+.wb-pick span { color: var(--ink-3); } .wb-pick:hover { border-color: var(--brand); } .wb-pick.on { border-color: var(--brand); background: var(--brand-soft); }
+/* 今日待办 */
+.wb-todo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.wb-todo a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; text-decoration: none; color: var(--ink-2); font-size: 13px; }
+.wb-todo a:hover { background: var(--surface-2); color: var(--ink); }
+.wb-todo .si { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); color: var(--brand); } .wb-todo .si svg { width: 16px; height: 16px; }
+/* 驾驶舱：仪表 + 趋势 */
+.wb-row2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; }
+.wb-row2.pt { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+.wb-perf .card-b { display: grid; gap: 10px; justify-items: center; }
+.wb-gauge { width: min(260px, 100%); height: auto; overflow: visible; }
+.wb-gauge .tr { fill: none; stroke: var(--surface-2); stroke-width: 16; stroke-linecap: round; }
+.wb-gauge .fg { fill: none; stroke: var(--brand); stroke-width: 16; stroke-linecap: round; }
+.wb-gauge .tg { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.wb-gauge .big { text-anchor: middle; font-size: 30px; font-weight: 800; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.wb-gauge .lab { text-anchor: middle; font-size: 11px; fill: var(--ink-3); }
+.wb-perf-t { font-size: 13px; color: var(--ink-2); text-align: center; } .wb-perf-t b { color: var(--brand-strong); }
+.wb-perf-k { margin: 0; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wb-perf-k div { padding: 10px; border-radius: 12px; background: var(--surface-2); text-align: center; }
+.wb-perf-k dt { font-size: 11px; color: var(--ink-3); } .wb-perf-k dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); } .wb-perf-k dd.red { color: var(--red); }
+.wb-perf-k small { font-size: 11px; color: var(--ink-3); }
+.wb-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-soft); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.wb-seg::-webkit-scrollbar { display: none; }
+.wb-seg button { flex: none; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-3); min-height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.wb-seg button:hover { color: var(--brand-strong); }
+.wb-seg button[aria-selected="true"] { background: var(--surface); color: var(--brand-strong); box-shadow: 0 1px 3px var(--shadow); }
+.wb .card-h { flex-wrap: wrap; }
+.wb-bars { height: 230px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; padding: 24px 4px 0; }
+.wb-bars > div { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 8px; }
+.wb-bars i { position: relative; align-self: end; width: min(46px, 100%); border-radius: 10px 10px 4px 4px; background: color-mix(in srgb, var(--brand) 26%, var(--surface-2)); transition: height .5s var(--ease, ease); }
+.wb-bars .cur i { background: linear-gradient(180deg, #2BC0B4, var(--brand-strong)); box-shadow: 0 8px 18px -10px var(--brand); }
+.wb-bars .v { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -4px); font-size: 12px; font-style: normal; font-weight: 700; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wb-bars .m { font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.2; } .wb-bars .m small { display: block; font-size: 10px; }
+.wb-bars .cur .v, .wb-bars .cur .m { color: var(--brand-strong); font-weight: 700; }
+/* 患者趋势折线 */
+.wb-line { width: 100%; height: auto; display: block; overflow: visible; }
+.wb-line .tk line { stroke: var(--line-soft); } .wb-line .tk text { font-size: 11px; fill: var(--ink-3); text-anchor: end; }
+.wb-line .gd line { stroke: var(--yellow); stroke-dasharray: 4 4; opacity: .7; } .wb-line .gd text { font-size: 11px; fill: var(--yellow); }
+.wb-line .ar { fill: color-mix(in srgb, var(--brand) 12%, transparent); }
+.wb-line .ln { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.wb-line .pt circle { fill: var(--surface); stroke: var(--brand); stroke-width: 2.5; }
+.wb-line .pt.last circle { fill: var(--brand); stroke: var(--surface); stroke-width: 3; }
+.wb-line .pt text { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.wb-line .pt text.dt { font-size: 11px; font-weight: 400; fill: var(--ink-3); }
+.wb-pts { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.wb-pts li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 1.5; color: var(--ink-2); padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.wb-pts li svg { width: 16px; height: 16px; margin-top: 2px; color: var(--brand); }
+.wb-pts li.red { background: var(--red-bg); color: var(--red); } .wb-pts li.red svg { color: var(--red); }
+.wb-pts li.yellow { background: var(--yellow-bg); color: #7A5212; } .wb-pts li.yellow svg { color: var(--yellow); }
+.wb-pts li.green { background: var(--green-bg); color: var(--green); } .wb-pts li.green svg { color: var(--green); }
+.wb-scroll { max-height: 520px; overflow: auto; }
+.wb-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.wb tr.on td { background: var(--brand-soft); } .wb tr.on td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+@media (max-width: 1279px) {
+  .wb-shell { grid-template-columns: 196px minmax(0, 1fr); }
+  .wb-rail { grid-column: 2; position: static; max-height: none; overflow: visible; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+}
+@media (max-width: 1023px) {
+  .wb-row2, .wb-row2.pt { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .wb-shell { grid-template-columns: minmax(0, 1fr); padding-top: 12px; gap: 14px; }
+  .wb-side { display: contents; }
+  .wb-brand { display: none; }
+  .wb-main { order: 1; } .wb-rail { order: 2; } .wb-demo { order: 3; }
+  .wb-nav { display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 14px; }
+  .wb-nav::-webkit-scrollbar { display: none; }
+  .wb-nav a { flex: none; grid-template-columns: auto auto auto; gap: 6px; min-height: 40px; }
+  .wb-rail { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+  .wb-head h2 { font-size: 20px; }
+  .wb-search { width: 100%; }
+  .wb-bars { gap: 6px; height: 190px; }
+  .wb-perf-k dd { font-size: 17px; }
+}
+.wb-list td, .wb-tasks td { white-space: nowrap; }
+.wb-list .wb-scroll { overflow: auto; }

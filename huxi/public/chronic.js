@@ -229,6 +229,7 @@
 
   function demo(ref) {
     ref = ref || today();
+    const h = rng(4242), hi = (a, b) => a + Math.floor(h() * (b - a + 1)); // 历史趋势单独一路随机数，不影响其他演示数据
     const r = rng(2027), pick = a => a[Math.floor(r() * a.length)], int = (a, b) => a + Math.floor(r() * (b - a + 1)), round = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
     const patients = [];
     const sources = ["门诊", "门诊", "住院", "慢阻肺日义诊", "基层转诊"];
@@ -261,6 +262,17 @@
       }
       p.fus.push({ due: due <= ref ? due : (r() < .1 ? addDays(ref, -int(5, 40)) : due), done: null });
       if (r() < .05) p.fus = p.fus.filter(f => f.done || f.missed); // 个别患者没有随访计划
+      // 历史：最近一次之前再补 1–3 次评估、0–2 次肺功能，用来画趋势
+      if (p.spiro.length) for (let k = 0, sp = p.spiro[0]; k < 2; k++) {
+        const d = addDays(sp.date, -hi(300, 420)); if (d < addDays(ref, -1100)) break; // 建档前的肺功能视为从 HIS 导入的既往检查
+        sp = { date: d, fev1pct: Math.max(15, Math.min(120, sp.fev1pct + hi(-2, 6))), ratio: Math.max(.3, Math.min(.95, round(sp.ratio + hi(0, 3) / 100, 2))) };
+        p.spiro.unshift(sp);
+      }
+      for (let k = 0, a = p.assess[0], n = hi(1, 3); k < n; k++) {
+        const d = addDays(a.date, -hi(80, 130)); if (d < start) break;
+        a = copd ? { date: d, cat: Math.max(0, Math.min(40, a.cat + hi(-3, 4))), mmrc: Math.max(0, Math.min(4, a.mmrc + (h() < .2 ? 1 : 0))), mod: a.mod, hosp: a.hosp } : { date: d, act: Math.max(5, Math.min(25, a.act + hi(-4, 3))) };
+        p.assess.unshift(a);
+      }
       patients.push(p);
     }
     // 肺康复：近 4 周入组 7 例，其中 4 例已复评
@@ -312,7 +324,7 @@
       { ind: 6, title: "主办市级培训会（通知、签到、课件）", kind: "辐射培训", date: addDays(ref, -70), status: "已有" },
       { ind: 6, title: "省级学术年会大会发言", kind: "学术任职", date: addDays(ref, -50), status: "已有" }
     ];
-    return { v: 1, created: ref, patients, rehab, qc, smoke, outreach, sleep, evidence };
+    return { v: 3, created: ref, patients, rehab, qc, smoke, outreach, sleep, evidence };
   }
 
   return {

@@ -8,32 +8,123 @@
   const KEY = "huxi.wb.v1";
   const pct = x => (isFinite(x) ? Math.round(x * 100) + "%" : "—");
   const DX = { copd: "慢阻肺", asthma: "哮喘" };
-  let D = null, CUR = { sub: "", pane: null, q: null };
+  let D = null, CUR = { sub: "", pane: null, q: null, pid: null, month: null, day: null, rec: "spiro", trend: "fev" };
+  const { sstore } = window.Core;
 
-  function load() { D = store.get(KEY, null); if (!D || D.v !== 1 || !Array.isArray(D.patients)) { D = C.demo(); save(); } return D; }
+  function load() { D = store.get(KEY, null); if (!D || D.v !== 3 || !Array.isArray(D.patients)) { D = C.demo(); save(); } return D; }
   function save() { store.set(KEY, D); }
   const pById = id => D.patients.find(p => p.id === id);
-  const refresh = () => VIEWS[CUR.sub](CUR.pane, CUR.q);
+  const refresh = () => { VIEWS[CUR.sub](CUR.pane, CUR.q); rail(); navBadges(); const h = $("#wbHello"); if (h) h.innerHTML = headline(); };
 
   const TABS = [["", "驾驶舱", "chart"], ["db", "专病库", "users"], ["fu", "随访台账", "calendar"], ["rehab", "肺康复", "walk"], ["pf", "肺功能质控", "wind"], ["smoke", "戒烟门诊", "smoke"], ["sleep", "睡眠初筛", "moon"], ["sci", "科研统计", "flask"], ["ledger", "创建台账", "trophy"]];
 
+  /** 默认选中：第一个逾期的，否则第一个 */
+  function defaultPid() { const o = D.patients.find(x => C.status(x).overdue); return (o || D.patients[0] || {}).id || null; }
+  function select(pid, toRecord) {
+    if (!pById(pid)) return;
+    CUR.pid = pid; sstore.set("huxi.wb.pid", pid);
+    if (toRecord && CUR.sub !== "db") { location.hash = "#/wb/db"; return; }
+    if (CUR.sub === "db") VIEWS.db(CUR.pane, CUR.q);
+    rail();
+    if (toRecord) { const s = $("#ptSec"); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  }
+  const hello = () => { const h = new Date().getHours(); return h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好"; };
+  const WEEK = "日一二三四五六";
+  const dateText = () => { const d = new Date(); return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日 · 星期${WEEK[d.getDay()]}`; };
+  const dueOn = day => D.patients.filter(x => (x.fus || []).some(f => !f.done && !f.missed && f.due === day));
+
+  function headline() {
+    const today = C.today(), todayN = dueOn(today).length, weekN = D.patients.filter(x => (x.fus || []).some(f => !f.done && !f.missed && f.due >= today && C.daysBetween(today, f.due) <= 7)).length, over = D.patients.filter(x => C.status(x).overdue).length;
+    return `${hello()}，${todayN ? `今天待随访 ${todayN} 人` : `今天没有到期随访，7 天内 ${weekN} 人`}${over ? `，逾期 <a href="#/wb/fu">${over} 人</a>` : ""}`;
+  }
   function render(app, path, q) {
     load();
-    const sub = (path.split("/")[2] || "");
+    const sub = path.split("/")[2] || "";
     CUR.sub = VIEWS[sub] ? sub : ""; CUR.q = q;
-    app.innerHTML = `<div class="page wb">
-      <div class="page-h"><div><p class="wb-eyebrow">${I("lungs")}对标国家临床重点专科 · 筛—评—诊—治—康—管</p><h2>气道慢病全程管理工作台</h2></div>
-        <div class="wb-acts"><button class="btn ghost sm" id="wbReset">${I("refresh")}重置演示数据</button></div></div>
-      <div class="notice">${I("shield")}<span><b>演示版</b>：患者全部为虚构编号，数据只保存在您这台电脑的浏览器里，不上传。正式使用时部署在医院内网，患者数据不出院；HIS 只读导入或经厂家接口对接，评分与分组结果须医生核对。</span></div>
-      <nav class="wb-tabs" aria-label="工作台栏目">${TABS.map(([id, name, ic]) => `<a href="#/wb${id ? "/" + id : ""}" aria-current="${id === CUR.sub ? "page" : "false"}">${I(ic)}${name}</a>`).join("")}</nav>
-      <div id="wbPane"></div></div>`;
+    if (!CUR.pid || !pById(CUR.pid)) CUR.pid = pById(sstore.get("huxi.wb.pid", "")) ? sstore.get("huxi.wb.pid", "") : defaultPid();
+    app.innerHTML = `<div class="wb wb-shell">
+      <aside class="wb-side" aria-label="工作台导航">
+        <a class="wb-brand" href="#/wb"><span class="si">${I("lungs")}</span><span><b>气道慢病</b><small>全程管理工作台</small></span></a>
+        <nav class="wb-nav">${TABS.map(([id, n, ic]) => `<a href="#/wb${id ? "/" + id : ""}" data-tab="${id}" aria-current="${id === CUR.sub ? "page" : "false"}">${I(ic)}<span>${n}</span><em></em></a>`).join("")}</nav>
+        <div class="wb-demo"><p><b>${I("shield")}演示版</b></p><p>患者均为虚构编号，数据只存在本机浏览器，不上传。正式版部署在院内网，数据不出院；HIS 只读导入或经厂家接口对接。</p><button class="btn ghost sm" id="wbReset">${I("refresh")}重置演示数据</button></div>
+      </aside>
+      <section class="wb-main">
+        <header class="wb-head"><div><p class="wb-eyebrow">${I("lungs")}对标国家临床重点专科 · 筛—评—诊—治—康—管</p>
+          <h2 id="wbHello">${headline()}</h2><p class="muted small">${dateText()}</p></div>
+          <form class="wb-search" id="wbFind" role="search"><span aria-hidden="true">${I("search")}</span><input class="input" name="k" placeholder="输入患者编号，如 QD-012" aria-label="按编号查找患者" autocomplete="off"></form></header>
+        <div id="wbPane"></div>
+      </section>
+      <aside class="wb-rail" id="wbRail" aria-label="当前患者与随访日历"></aside>
+    </div>`;
     $("#wbReset").addEventListener("click", async () => {
       if (!(await modal(`<h3>重置演示数据？</h3><p class="muted">您在本机录入的演示记录会被清空，恢复成初始的虚构数据。</p>`, { okText: "重置" }))) return;
-      D = C.demo(); save(); toast("已恢复初始演示数据"); refresh();
+      D = C.demo(); save(); CUR.pid = defaultPid(); toast("已恢复初始演示数据"); refresh();
+    });
+    $("#wbFind").addEventListener("submit", e => {
+      e.preventDefault(); let k = e.target.k.value.trim().toUpperCase(); if (/^\d+$/.test(k)) k = "QD-" + k.padStart(3, "0");
+      if (pById(k)) { e.target.k.value = ""; select(k, true); } else toast("没有找到 " + (k || "该编号"));
     });
     CUR.pane = $("#wbPane");
     VIEWS[CUR.sub](CUR.pane, q);
-    const cur = $(".wb-tabs a[aria-current='page']"); if (cur) cur.scrollIntoView({ block: "nearest", inline: "center" });
+    rail(); navBadges();
+    const cur = $(".wb-nav a[aria-current='page']"); if (cur && matchMedia("(max-width: 767px)").matches) cur.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+  function navBadges() {
+    const over = D.patients.filter(x => C.status(x).overdue).length, gaps = D.patients.filter(x => !C.status(x).standard).length;
+    const set = (id, t, tone) => { const e = $(`.wb-nav [data-tab="${id}"] em`); if (e) { e.textContent = t || ""; e.className = t ? tone : ""; } };
+    set("fu", over || "", "red"); set("db", gaps || "", "yellow"); set("rehab", rehabWindow().length + "/10", "");
+  }
+
+  /* ---------- 右侧栏：当前患者、随访日历、今日待办 ---------- */
+  function rail() {
+    const el = $("#wbRail"); if (!el) return;
+    const x = pById(CUR.pid), t = C.today();
+    if (!CUR.month) CUR.month = t.slice(0, 7);
+    if (!CUR.day) CUR.day = t;
+    el.innerHTML = (x ? profile(x) : "") + calendar() + todo();
+    const on = (sel, f) => $$(sel, el).forEach(b => b.addEventListener("click", f));
+    on("[data-rail-assess]", () => patientModal(CUR.pid));
+    on("[data-rail-fu]", () => recordFollowup(CUR.pid));
+    on("[data-rail-open]", () => select(CUR.pid, true));
+    on("[data-mon]", e => { CUR.month = C.addMonths(CUR.month + "-01", Number(e.currentTarget.dataset.mon)).slice(0, 7); rail(); });
+    on("[data-day]", e => { CUR.day = e.currentTarget.dataset.day; rail(); });
+    on("[data-pick]", e => select(e.currentTarget.dataset.pick));
+  }
+  function profile(x) {
+    const s = C.status(x), a = s.assess || {}, sp = s.spiro || {};
+    const kv = x.dx === "copd"
+      ? [["FEV1 % 预计值", sp.fev1pct ?? "—"], ["FEV1/FVC", sp.ratio ?? "—"], ["CAT", a.cat ?? "—"], ["mMRC", a.mmrc ?? "—"]]
+      : [["FEV1 % 预计值", sp.fev1pct ?? "—"], ["FEV1/FVC", sp.ratio ?? "—"], ["ACT", a.act ?? "—"], ["控制", s.level || "—"]];
+    return `<section class="card wb-prof"><div class="wb-prof-h"><span class="wb-ava ${x.dx}">${I("lungs")}</span><div><b>${x.id}</b><span>${DX[x.dx]} · ${x.sex} · ${x.age} 岁</span></div>${groupBadge(s)}</div>
+      <dl class="wb-prof-kv">${kv.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <ul class="wb-prof-l"><li><span>吸烟</span>${esc(x.smoke)}</li><li><span>来源</span>${esc(x.source)}</li><li><span>建档</span>${x.start}</li>
+        <li><span>下次随访</span>${s.next ? s.next + (s.overdue ? " " + badge("逾期 " + C.daysBetween(s.next, C.today()) + " 天", "red") : "") : badge("无计划", "red")}</li>
+        ${x.dx === "copd" && s.grade ? `<li><span>肺功能分级</span>GOLD ${s.grade}</li>` : ""}</ul>
+      ${s.standard ? `<p class="wb-ok">${I("check")}已达规范管理</p>` : `<p class="wb-gap">${I("alert")}${esc(s.gaps.join("；"))}</p>`}
+      <div class="wb-prof-b"><button class="btn pri sm" data-rail-fu>${I("phone")}记录随访</button><button class="btn ghost sm" data-rail-assess>${I("pen")}录入评估</button></div>
+      ${CUR.sub === "db" ? "" : `<button class="linkbtn small wb-prof-more" data-rail-open>查看完整档案与趋势 ${I("right")}</button>`}</section>`;
+  }
+  function calendar() {
+    const [y, m] = CUR.month.split("-").map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+    const lead = (first.getDay() + 6) % 7, t = C.today(), cells = [];
+    for (let i = 0; i < lead; i++) cells.push("<i></i>");
+    for (let d = 1; d <= days; d++) {
+      const day = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, n = dueOn(day).length;
+      cells.push(`<button data-day="${day}" class="${day === t ? "today" : ""}${day === CUR.day ? " on" : ""}${n ? (day < t ? " late" : " has") : ""}" aria-label="${m} 月 ${d} 日${n ? "，" + n + " 人待随访" : ""}">${d}${n ? `<small>${n}</small>` : ""}</button>`);
+    }
+    const list = dueOn(CUR.day);
+    return `<section class="card wb-cal"><div class="wb-cal-h"><b>随访日历</b><span>${y} 年 ${m} 月</span><button class="iconbtn" data-mon="-1" aria-label="上个月">${I("left")}</button><button class="iconbtn" data-mon="1" aria-label="下个月">${I("right")}</button></div>
+      <div class="wb-cal-g">${"一二三四五六日".split("").map(w => `<em>${w}</em>`).join("")}${cells.join("")}</div>
+      <div class="wb-cal-l"><p class="small muted">${CUR.day.slice(5).replace("-", " 月 ")} 日 · ${list.length ? list.length + " 人待随访" : "没有待随访"}</p>
+        ${list.map(x => `<button class="wb-pick${x.id === CUR.pid ? " on" : ""}" data-pick="${x.id}"><b>${x.id}</b><span>${DX[x.dx]}</span>${groupBadge(C.status(x))}</button>`).join("")}</div></section>`;
+  }
+  function todo() {
+    const t = C.today(), over = D.patients.filter(x => C.status(x).overdue).length;
+    const reDue = D.rehab.filter(r => !r.re && C.daysBetween(r.start, t) >= 21).length;
+    const ef = D.qc.filter(q => C.daysBetween(q.date, t) <= 7 && "EF".includes(C.qcGrade(q.acc, q.diff))).length;
+    const sm = D.smoke.reduce((n, x) => n + x.fus.filter(f => !f.done && f.due <= t).length, 0);
+    const items = [["alert", "逾期随访", over, "fu", "red"], ["walk", "肺康复待复评", reDue, "rehab", "yellow"], ["wind", "近 7 天 E/F 级肺功能", ef, "pf", "yellow"], ["smoke", "戒烟随访待记录", sm, "smoke", "yellow"]];
+    return `<section class="card wb-todo"><div class="wb-cal-h"><b>今日待办</b></div><ul>${items.map(([ic, n, k, href, tone]) => `<li><a href="#/wb/${href}"><span class="si">${I(ic)}</span><span>${n}</span>${badge(k, k ? tone : "green")}</a></li>`).join("")}</ul></section>`;
   }
 
   /* ---------- 公共小件 ---------- */
@@ -52,9 +143,52 @@
   const rehabWindow = () => D.rehab.filter(r => C.daysBetween(r.start, C.today()) <= 28);
 
   /* ---------- 驾驶舱 ---------- */
+  /* ---------- 图表 ---------- */
+  function gauge(v, target) {
+    const pt = (f, r) => { const a = Math.PI * Math.min(1, Math.max(0, f)); return [100 - r * Math.cos(a), 100 - r * Math.sin(a)]; };
+    const [x, y] = pt(v, 80), [t1x, t1y] = pt(target, 68), [t2x, t2y] = pt(target, 92);
+    return `<svg viewBox="0 0 200 112" class="wb-gauge" role="img" aria-label="规范管理率 ${pct(v)}，目标 ${pct(target)}">
+      <path d="M20 100 A80 80 0 0 1 180 100" class="tr"/>${v > 0 ? `<path d="M20 100 A80 80 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" class="fg"/>` : ""}
+      <line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" class="tg"/>
+      <text x="100" y="86" class="big">${pct(v)}</text><text x="100" y="106" class="lab">规范管理率</text></svg>`;
+  }
+  const lastMonths = n => { const m0 = C.today().slice(0, 7) + "-01", out = []; for (let i = n - 1; i >= 0; i--) out.push(C.addMonths(m0, -i).slice(0, 7)); return out; };
+  function series(kind) {
+    const t = C.today();
+    return lastMonths(6).map(m => {
+      if (kind === "rate") {
+        let due = 0, ok = 0;
+        for (const p of D.patients) for (const f of p.fus) if (f.due.slice(0, 7) === m && f.due <= t) { due++; if (f.done && Math.abs(C.daysBetween(f.due, f.done)) <= 14) ok++; }
+        return { m, v: due ? ok / due : null, label: due ? pct(ok / due) : "—", tip: due ? `应随访 ${due} 人次，按期完成 ${ok}` : "本月暂无到期随访" };
+      }
+      const n = kind === "done" ? D.patients.reduce((s, p) => s + p.fus.filter(f => f.done && f.done.slice(0, 7) === m).length, 0) : D.patients.filter(p => p.start.slice(0, 7) === m).length;
+      return { m, v: n, label: String(n), tip: (kind === "done" ? "完成随访 " : "新建档 ") + n + (kind === "done" ? " 人次" : " 人") };
+    });
+  }
+  function bars(data, isRate) {
+    const max = isRate ? 1 : Math.max(1, ...data.map(d => d.v || 0));
+    return `<div class="wb-bars" role="img" aria-label="${data.map(d => Number(d.m.slice(5)) + "月 " + d.label).join("，")}">${data.map((d, i) => `<div class="${i === data.length - 1 ? "cur" : ""}" title="${esc(d.tip)}"><i style="height:${d.v == null ? 0 : Math.max(3, d.v / max * 100)}%"><span class="v">${d.label}</span></i><span class="m">${Number(d.m.slice(5))} 月${i === data.length - 1 ? "<small>至今</small>" : ""}</span></div>`).join("")}</div>`;
+  }
+  /** 单个患者的趋势折线：pts [{d, v}]，o {min, max, lines:[[值, 说明]], unit} */
+  function lineChart(pts, o) {
+    const W = 600, H = 220, L = 40, R = 70, T = 22, B = 30;
+    if (!pts.length) return `<div class="empty">${I("chart")}<p>还没有记录</p></div>`;
+    const X = i => (pts.length === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (pts.length - 1));
+    const Y = v => T + (H - T - B) * (1 - (Math.min(o.max, Math.max(o.min, v)) - o.min) / (o.max - o.min));
+    const ticks = o.ticks || [o.min, (o.min + o.max) / 2, o.max];
+    const d = pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.v).toFixed(1)).join(" ");
+    const area = d + ` L${X(pts.length - 1).toFixed(1)} ${H - B} L${X(0).toFixed(1)} ${H - B} Z`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="wb-line" role="img" aria-label="${esc(o.name)}：${pts.map(p => p.d + " " + p.v + (o.unit || "")).join("，")}">
+      ${ticks.map(t => `<g class="tk"><line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L - 8}" y="${Y(t) + 4}">${t}</text></g>`).join("")}
+      ${(o.lines || []).map(([v, lab]) => `<g class="gd"><line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${W - R + 6}" y="${Y(v) + 4}">${esc(lab)}</text></g>`).join("")}
+      ${pts.length > 1 ? `<path d="${area}" class="ar"/><path d="${d}" class="ln"/>` : ""}
+      ${pts.map((p, i) => `<g class="pt${i === pts.length - 1 ? " last" : ""}"><circle cx="${X(i)}" cy="${Y(p.v)}" r="${i === pts.length - 1 ? 6 : 4}"/><text x="${X(i)}" y="${Y(p.v) - 12}">${p.v}</text><text class="dt" x="${X(i)}" y="${H - 8}">${p.d.slice(2, 7)}</text></g>`).join("")}</svg>`;
+  }
+  const seg = (name, list, cur) => `<div class="wb-seg" role="tablist" aria-label="${name}">${list.map(([k, t]) => `<button role="tab" data-seg="${name}" data-k="${k}" aria-selected="${k === cur}">${t}</button>`).join("")}</div>`;
+
+  /* ---------- 驾驶舱 ---------- */
   function cockpit(p) {
     const m = C.metrics(D.patients), qc = C.qcSummary(D.qc), rw = rehabWindow();
-    const copd = D.patients.filter(x => x.dx === "copd"), asthma = D.patients.filter(x => x.dx === "asthma");
     const sts = D.patients.map(x => C.status(x));
     const g = k => sts.filter(s => s.group === k).length;
     const in30 = sts.filter(s => s.next && C.daysBetween(C.today(), s.next) >= 0 && C.daysBetween(C.today(), s.next) <= 30).length;
@@ -67,15 +201,30 @@
       ["治", "慢阻肺 A/B/E：" + g("A") + " / " + g("B") + " / " + g("E"), "db"],
       ["康", "肺康复入组 " + D.rehab.length + " 人，复评 " + re.length + " 人", "rehab"],
       ["管", "30 天内待随访 " + in30 + " 人，逾期 " + m.overdue + " 人", "fu"]];
+    const ana = CUR.ana || "rate", ANA = [["rate", "随访完成率"], ["done", "随访人次"], ["new", "新建档"]];
+    const task = CUR.task || "over";
+    const T = {
+      over: D.patients.filter(x => C.status(x).overdue),
+      gap: D.patients.filter(x => !C.status(x).standard),
+      re: D.rehab.filter(r => !r.re && C.daysBetween(r.start, C.today()) >= 21),
+      qc: D.qc.filter(q => C.daysBetween(q.date, C.today()) <= 30 && "DEF".includes(C.qcGrade(q.acc, q.diff)))
+    };
+    const TASKS = [["over", "逾期随访 " + T.over.length], ["gap", "未规范管理 " + T.gap.length], ["re", "康复待复评 " + T.re.length], ["qc", "质控 D–F " + T.qc.length]];
+    const prow = x => { const s = C.status(x); return `<tr class="wb-click${x.id === CUR.pid ? " on" : ""}" data-pid="${x.id}" tabindex="0"><td><b>${x.id}</b></td><td>${DX[x.dx]} · ${x.sex} · ${x.age}</td><td>${groupBadge(s)}</td><td>${s.next ? s.next + (s.overdue ? " " + badge("逾期 " + C.daysBetween(s.next, C.today()) + " 天", "red") : "") : badge("无计划", "red")}</td><td class="small">${s.standard ? badge("规范", "green") : `<span style="color:var(--red)">${esc(s.gaps.join("；"))}</span>`}</td></tr>`; };
+    const taskTable = task === "qc"
+      ? table(["日期", "检查", "可接受次数", "最佳两次差（mL）", "分级", "问题"], T.qc.map(q => { const gr = C.qcGrade(q.acc, q.diff); return `<tr><td>${q.date}</td><td>${q.type}</td><td class="num">${q.acc}</td><td class="num">${q.acc >= 2 ? q.diff : "—"}</td><td>${badge(gr, "red")}</td><td class="small">${esc((q.issues || []).join("、") || "—")}</td></tr>`; }))
+      : task === "re"
+        ? table(["编号", "入组日期", "已入组", "基线 6MWD", "训练次数"], T.re.map(r => `<tr class="wb-click${r.pid === CUR.pid ? " on" : ""}" data-pid="${r.pid}" tabindex="0"><td><b>${r.pid}</b></td><td>${r.start}</td><td>${C.daysBetween(r.start, C.today())} 天</td><td>${r.base.d6} m</td><td>${r.sessions.length} 次</td></tr>`))
+        : table(["编号", "病种 / 性别 / 年龄", "分组 / 控制", "下次随访", "规范管理"], T[task].map(prow));
     p.innerHTML = `
-      <div class="wb-kpis">
-        ${stat("users", m.n, `在管患者（慢阻肺 ${copd.length} · 哮喘 ${asthma.length}）`)}
-        ${stat("check", pct(m.standardRate), "规范管理率", m.standardRate >= .8 ? "green" : "yellow")}
-        ${stat("calendar", pct(m.followRate), "随访完成率（近 90 天）", m.followRate >= .85 ? "green" : "yellow")}
-        ${stat("alert", m.overdue, "逾期未随访（人）", m.overdue ? "red" : "green")}
-        ${stat("walk", rw.length + " / 10", "肺康复近 4 周入组", rw.length >= 10 ? "green" : "yellow")}
-        ${stat("wind", pct(qc.abRate), "肺功能 A+B 级率（近 30 天）", qc.abRate >= .8 ? "green" : "yellow")}
+      <div class="wb-row2">
+        <section class="card wb-perf"><div class="card-h"><h3>${I("check")}整体管理表现</h3><a class="linkbtn small" href="#/wb/db?f=${encodeURIComponent("未规范")}">查看未规范 ${I("right")}</a></div>
+          <div class="card-b">${gauge(m.standardRate, .8)}<p class="wb-perf-t">${m.n} 人中 <b>${m.standard}</b> 人达规范管理，目标 80%</p>
+          <dl class="wb-perf-k"><div><dt>随访完成率</dt><dd>${pct(m.followRate)}</dd><small>近 90 天</small></div><div><dt>逾期未随访</dt><dd class="${m.overdue ? "red" : ""}">${m.overdue}</dd><small>人</small></div><div><dt>肺康复入组</dt><dd>${rw.length}<small>/10</small></dd><small>近 4 周</small></div></dl></div></section>
+        <section class="card wb-ana"><div class="card-h"><h3>${I("chart")}趋势分析</h3>${seg("ana", ANA, ana)}</div><div class="card-b">${bars(series(ana), ana === "rate")}
+          <p class="small muted">${ana === "rate" ? "每月到期随访中按期（±14 天）完成的比例；考核口径“随访完成率”。" : ana === "done" ? "每月实际完成的随访人次。" : "每月新建专病档案人数。"}</p></div></section>
       </div>
+      <section class="card wb-tasks"><div class="card-h"><h3>${I("clipboard")}待处理</h3>${seg("task", TASKS, task)}</div>${taskTable}</section>
       <section class="card"><div class="card-h"><h3>${I("layers")}全程管理链</h3><span class="muted small">点击进入对应栏目</span></div>
         <div class="wb-chain">${chain.map(([k, t, href]) => `<a href="#/wb/${href}"><b>${k}</b><span>${esc(t)}</span></a>`).join("")}</div></section>
       <h3 class="wb-sec">五个方向</h3>
@@ -88,6 +237,12 @@
       </div>
       <section class="card"><div class="card-h"><h3>${I("trophy")}对照国家临床重点专科六项一级指标</h3><a class="btn ghost sm" href="#/wb/ledger">打开创建台账 ${I("right")}</a></div>
         ${table(["一级指标", "看什么", "已有", "进行中", "待补"], ev.map(e => `<tr><td><b>${esc(e.ind.name)}</b></td><td class="muted">${esc(e.ind.hint)}</td><td>${badge(e.have, "green")}</td><td>${badge(e.doing, e.doing ? "yellow" : "")}</td><td>${badge(e.todo, e.todo ? "red" : "")}</td></tr>`))}</section>`;
+    $$("[data-seg]", p).forEach(b => b.addEventListener("click", () => { CUR[b.dataset.seg] = b.dataset.k; cockpit(p); }));
+    wireRows(p);
+  }
+  /** 表格行点一下选中患者（右侧栏同步），回车同样 */
+  function wireRows(p) {
+    $$("tr[data-pid]", p).forEach(tr => { const go = () => { CUR.pid = tr.dataset.pid; sstore.set("huxi.wb.pid", CUR.pid); $$("tr[data-pid]", p).forEach(r => r.classList.toggle("on", r === tr)); rail(); if (matchMedia("(max-width: 1279px)").matches) { const r = $("#wbRail"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); } }; tr.addEventListener("click", go); tr.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); });
   }
   const dir = (name, ic, href, kv, tag) => `<a class="card wb-dir" href="#/wb/${href}"><div class="wb-dir-h"><span class="si">${I(ic)}</span><b>${name}</b>${badge(tag[0], tag[1])}</div><dl>${kv.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></a>`;
 
@@ -96,19 +251,62 @@
     const f = (q && q.get("f")) || "全部";
     const FILTERS = ["全部", "慢阻肺", "哮喘", "未规范", "逾期"];
     const list = D.patients.map(x => ({ x, s: C.status(x) })).filter(({ x, s }) => f === "全部" || (f === "慢阻肺" && x.dx === "copd") || (f === "哮喘" && x.dx === "asthma") || (f === "未规范" && !s.standard) || (f === "逾期" && s.overdue));
-    p.innerHTML = `<div class="wb-bar"><div class="chips" role="group" aria-label="筛选">${FILTERS.map(x => `<a class="chip" href="#/wb/db?f=${encodeURIComponent(x)}" aria-pressed="${x === f}">${x}</a>`).join("")}</div>
-        <div class="wb-acts"><input class="input" id="dbKw" placeholder="按编号查找" style="max-width:180px"><button class="btn pri" id="dbNew">${I("plus")}新建档案</button></div></div>
-      <section class="card">${table(["编号", "病种", "性别 / 年龄", "肺功能（FEV1% · FEV1/FVC）", "症状评估", "分组 / 控制", "下次随访", "规范管理"], list.map(({ x, s }) => `<tr class="wb-click" data-id="${x.id}" tabindex="0">
-          <td><b>${x.id}</b></td><td>${DX[x.dx]}</td><td>${x.sex} · ${x.age}</td>
-          <td>${s.spiro ? `${s.spiro.fev1pct}% · ${s.spiro.ratio}${s.grade ? " " + badge("GOLD " + s.grade) : ""}<div class="small muted">${s.spiro.date}</div>` : '<span class="muted">无</span>'}</td>
-          <td>${s.assess ? (x.dx === "copd" ? `CAT ${s.assess.cat} · mMRC ${s.assess.mmrc}` : `ACT ${s.assess.act}`) + `<div class="small muted">${s.assess.date}</div>` : '<span class="muted">无</span>'}</td>
+    const x = pById(CUR.pid);
+    p.innerHTML = `${x ? patientSec(x) : ""}
+      <section class="card wb-list"><div class="card-h"><h3>${I("users")}患者列表 ${badge(list.length)}</h3><div class="wb-acts"><div class="chips" role="group" aria-label="筛选">${FILTERS.map(k => `<a class="chip wb-mini" href="#/wb/db?f=${encodeURIComponent(k)}" aria-pressed="${k === f}">${k}</a>`).join("")}</div><button class="btn pri sm" id="dbNew">${I("plus")}新建档案</button></div></div>
+        <div class="wb-scroll">${table(["编号", "病种", "性别 / 年龄", "肺功能（FEV1% · FEV1/FVC）", "症状评估", "分组 / 控制", "下次随访", "规范管理"], list.map(({ x: y, s }) => `<tr class="wb-click${y.id === CUR.pid ? " on" : ""}" data-pid="${y.id}" tabindex="0">
+          <td><b>${y.id}</b></td><td>${DX[y.dx]}</td><td>${y.sex} · ${y.age}</td>
+          <td>${s.spiro ? `${s.spiro.fev1pct}% · ${s.spiro.ratio}${s.grade ? " " + badge("GOLD " + s.grade) : ""}` : '<span class="muted">无</span>'}</td>
+          <td>${s.assess ? (y.dx === "copd" ? `CAT ${s.assess.cat} · mMRC ${s.assess.mmrc}` : `ACT ${s.assess.act}`) : '<span class="muted">无</span>'}</td>
           <td>${groupBadge(s)}</td><td>${s.next ? s.next + (s.overdue ? " " + badge("逾期", "red") : "") : badge("无计划", "red")}</td>
-          <td>${s.standard ? badge("规范", "green") : `<span class="small" style="color:var(--red)">${esc(s.gaps.join("；"))}</span>`}</td></tr>`))}</section>
+          <td>${s.standard ? badge("规范", "green") : `<span class="small" style="color:var(--red)">${esc(s.gaps.join("；"))}</span>`}</td></tr>`))}</div></section>
       <p class="small muted">规范管理 = 12 个月内有肺功能 + 6 个月内有症状评估 + 有随访计划。随访间隔按病情自动排：慢阻肺 E 组 / 哮喘未控制每月一次，B 组 / 部分控制每 3 个月，A 组 / 良好控制每 6 个月。</p>`;
-    $("#dbKw").addEventListener("input", e => { const k = e.target.value.trim().toUpperCase(); $$(".wb-click", p).forEach(tr => { tr.hidden = k && !tr.dataset.id.includes(k); }); });
     $("#dbNew").addEventListener("click", newPatient);
-    $$(".wb-click", p).forEach(tr => { const open = () => patientModal(tr.dataset.id); tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key === "Enter") open(); }); });
+    $$("tr[data-pid]", p).forEach(tr => { const go = () => select(tr.dataset.pid, true); tr.addEventListener("click", go); tr.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); });
+    $$("[data-seg]", p).forEach(b => b.addEventListener("click", () => { CUR[b.dataset.seg] = b.dataset.k; db(p, q); }));
+    $$("[data-db-assess]", p).forEach(b => b.addEventListener("click", () => patientModal(CUR.pid)));
+    $$("[data-db-fu]", p).forEach(b => b.addEventListener("click", () => recordFollowup(CUR.pid)));
   }
+  const TREND = {
+    fev: { name: "FEV1 占预计值 %", unit: "%", min: 0, max: 120, ticks: [0, 40, 80, 120], lines: [[80, "GOLD 1 ≥80"], [50, "GOLD 2 ≥50"], [30, "GOLD 3 ≥30"]], get: x => x.spiro.map(a => ({ d: a.date, v: a.fev1pct })) },
+    cat: { name: "CAT 评分", min: 0, max: 40, ticks: [0, 10, 20, 30, 40], lines: [[10, "≥10 症状多"]], get: x => x.assess.map(a => ({ d: a.date, v: a.cat })) },
+    mmrc: { name: "mMRC 分级", min: 0, max: 4, ticks: [0, 1, 2, 3, 4], lines: [[2, "≥2 气促明显"]], get: x => x.assess.map(a => ({ d: a.date, v: a.mmrc })) },
+    act: { name: "ACT 评分", min: 5, max: 25, ticks: [5, 10, 15, 20, 25], lines: [[20, "≥20 良好控制"], [16, "≥16 部分控制"]], get: x => x.assess.map(a => ({ d: a.date, v: a.act })) }
+  };
+  function patientSec(x) {
+    const keys = x.dx === "copd" ? [["fev", "FEV1%"], ["cat", "CAT"], ["mmrc", "mMRC"]] : [["fev", "FEV1%"], ["act", "ACT"]];
+    if (!keys.some(k => k[0] === CUR.trend)) CUR.trend = "fev";
+    const tr = TREND[CUR.trend], pts = tr.get(x), s = C.status(x);
+    const first = pts[0], last = pts[pts.length - 1], diff = pts.length > 1 ? last.v - first.v : null;
+    const better = diff == null ? null : (CUR.trend === "act" || CUR.trend === "fev") ? diff > 0 : diff < 0;
+    const rh = D.rehab.find(r => r.pid === x.id);
+    const RECS = [["spiro", "肺功能 " + x.spiro.length], ["assess", "症状评估 " + x.assess.length], ["fu", "随访 " + x.fus.length], ["rehab", "肺康复" + (rh ? " 1" : "")]];
+    if (!RECS.some(r => r[0] === CUR.rec)) CUR.rec = "spiro";
+    const recTable = {
+      spiro: () => table(["日期", "FEV1 占预计值", "FEV1/FVC", "GOLD 分级"], x.spiro.slice().reverse().map(a => { const g = C.goldGrade(a.fev1pct, a.ratio); return `<tr><td>${a.date}${a.date < x.start ? " " + badge("既往导入") : ""}</td><td class="num">${a.fev1pct}%</td><td class="num">${a.ratio}</td><td>${g ? badge("GOLD " + g) : '<span class="muted">未达气流受限</span>'}</td></tr>`; })),
+      assess: () => x.dx === "copd"
+        ? table(["日期", "CAT", "mMRC", "中度加重", "住院加重", "分组"], x.assess.slice().reverse().map(a => { const g = C.goldGroup(a); return `<tr><td>${a.date}</td><td class="num">${a.cat}</td><td class="num">${a.mmrc}</td><td class="num">${a.mod}</td><td class="num">${a.hosp}</td><td>${badge(g + " 组", g === "E" ? "red" : g === "B" ? "yellow" : "green")}</td></tr>`; }))
+        : table(["日期", "ACT", "控制水平"], x.assess.slice().reverse().map(a => { const l = C.actLevel(a.act); return `<tr><td>${a.date}</td><td class="num">${a.act}</td><td>${badge(l, l === "未控制" ? "red" : l === "部分控制" ? "yellow" : "green")}</td></tr>`; })),
+      fu: () => table(["应随访", "状态", "完成日期", "方式", "记录"], x.fus.slice().reverse().map(f => `<tr><td>${f.due}</td><td>${f.done ? badge("已完成", "green") : f.missed ? badge("失访") : f.due < C.today() ? badge("逾期", "red") : badge("待随访", "brand")}</td><td>${f.done || "—"}</td><td>${esc(f.way || "—")}</td><td class="small">${esc(f.note || "")}</td></tr>`)),
+      rehab: () => rh ? table(["入组", "基线 6MWD · mMRC · CAT · Borg", "训练", "复评"], [`<tr><td>${rh.start}</td><td>${rh.base.d6} m · ${rh.base.mmrc} · ${rh.base.cat} · ${rh.base.borg}</td><td>${rh.sessions.length} 次</td><td>${rh.re ? `${rh.re.date}：${rh.re.d6} m（${rh.re.d6 - rh.base.d6 >= 0 ? "+" : ""}${rh.re.d6 - rh.base.d6} m）` : "未复评"}</td></tr>`]) : `<div class="empty">${I("walk")}<p>未入组肺康复</p>${x.dx === "copd" ? '<a class="btn ghost sm" href="#/wb/rehab">去肺康复入组</a>' : ""}</div>`
+    }[CUR.rec]();
+    return `<div class="wb-row2 pt" id="ptSec">
+      <section class="card wb-trend"><div class="card-h"><h3>${I("ecg")}健康趋势 · ${x.id}</h3>${seg("trend", keys, CUR.trend)}</div>
+        <div class="card-b">${lineChart(pts, tr)}
+        <p class="small muted">${pts.length > 1 ? `${first.d} 至 ${last.d}，${tr.name}${diff === 0 ? "没有变化" : `${diff > 0 ? "上升" : "下降"} ${Math.abs(Math.round(diff * 10) / 10)}`}${better == null || diff === 0 ? "" : better ? "，<b style=\"color:var(--green)\">好转</b>" : "，<b style=\"color:var(--red)\">需关注</b>"}。` : "只有 1 次记录，再录入一次就能看到趋势。"}</p></div></section>
+      <section class="card wb-sum"><div class="card-h"><h3>${I("filetext")}本次管理要点</h3></div><div class="card-b">
+        <ul class="wb-pts">${[
+          s.standard ? ["check", "已达规范管理", "green"] : ["alert", "缺：" + s.gaps.join("；"), "red"],
+          s.overdue ? ["phone", `随访已逾期 ${C.daysBetween(s.next, C.today())} 天，今天联系`, "red"] : s.next ? ["calendar", `下次随访 ${s.next}（每 ${C.planMonths(x)} 个月）`, ""] : ["calendar", "没有随访计划", "red"],
+          x.dx === "copd" && s.group === "E" ? ["alert", "E 组：近 1 年加重频繁，核对吸入装置与用药，评估肺康复", "yellow"] : x.dx === "asthma" && s.level === "未控制" ? ["alert", "哮喘未控制：复核吸入技术与依从性，考虑升级治疗", "yellow"] : null,
+          x.smoke === "现吸" ? ["smoke", "现吸烟：转戒烟门诊（FTND 评估）", "yellow"] : null,
+          x.dx === "copd" && !rh && s.group && s.group !== "A" ? ["walk", "症状较重，可纳入肺康复", ""] : null
+        ].filter(Boolean).map(([ic, t, tone]) => `<li class="${tone}">${I(ic)}<span>${esc(t)}</span></li>`).join("")}</ul>
+        <div class="wb-prof-b"><button class="btn pri sm" data-db-fu>${I("phone")}记录随访</button><button class="btn ghost sm" data-db-assess>${I("pen")}录入评估</button><a class="btn ghost sm" href="#/a/med-followup">${I("spark")}生成随访话术</a></div></div></section>
+    </div>
+    <section class="card"><div class="card-h"><h3>${I("clipboard")}档案记录 · ${x.id}</h3>${seg("rec", RECS, CUR.rec)}</div>${recTable}</section>`;
+  }
+
   function assessFields(dx, a) {
     a = a || {};
     return dx === "copd"
