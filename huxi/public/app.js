@@ -14,7 +14,7 @@
   $("#searchBtn").innerHTML = I("search");
   $("#userBtn").innerHTML = I("user");
   $("#adminLink").innerHTML = I("settings") + "管理端入口";
-  const NAVI = { home: ["home", "首页"], square: ["grid", "广场"], guide: ["layers", "指南"], help: ["help", "帮助"] };
+  const NAVI = { home: ["home", "首页"], wb: ["lungs", "慢病"], square: ["grid", "广场"], guide: ["layers", "指南"], help: ["help", "帮助"] };
   $$(".mnav a").forEach(a => { const [ic, t] = NAVI[a.dataset.nav]; a.innerHTML = I(ic) + t; });
   const toggle = (el, v) => { el.hidden = v === undefined ? !el.hidden : !v; };
   $("#userBtn").addEventListener("click", e => { e.stopPropagation(); toggle($("#userMenu")); toggle($("#searchBox"), false); });
@@ -42,6 +42,7 @@
     if (path === "/square") return square(q.get("q") || "");
     if (path === "/guide") return guide();
     if (path === "/help") return help();
+    if (path === "/wb" || path.startsWith("/wb/")) return window.WB.render(app, path, q);
     const m = path.match(/^\/a\/([\w-]+)$/);
     if (m) return workbench(m[1]);
     app.innerHTML = `<div class="empty" style="min-height:50vh">${I("help")}<p>页面不存在</p><a class="btn pri" href="#/">返回首页</a></div>`;
@@ -75,8 +76,16 @@
         <button class="arrow l" aria-label="上一个">${I("left")}</button><button class="arrow r" aria-label="下一个">${I("right")}</button>
         <div class="stage" id="stage">${AGENTS.length ? "" : `<div class="empty">${I("grid")}<p>暂时没有上架的智能体</p></div>`}</div>
       </section>
-      <div class="roles" role="group" aria-label="岗位筛选">${ROLES.map(r => `<button class="chip" aria-pressed="${r === role}" data-role="${r}">${r}</button>`).join("")}</div>`;
+      <div class="roles" role="group" aria-label="岗位筛选">${ROLES.map(r => `<button class="chip" aria-pressed="${r === role}" data-role="${r}">${r}</button>`).join("")}</div>
+      ${wbTeaser()}`;
     shelf(role);
+  }
+  function wbTeaser() {
+    const s = window.WB.summary();
+    return `<section class="card wb-teaser"><div class="wb-teaser-t"><p class="wb-eyebrow">${I("lungs")}新 · 对标国家临床重点专科</p><h2>气道慢病全程管理工作台</h2>
+        <p class="muted">筛—评—诊—治—康—管：专病库、随访台账、肺康复三张表、肺功能质控、戒烟门诊、睡眠初筛、科研统计、重点专科创建台账，一处管齐。</p>
+        <a class="btn pri" href="#/wb">进入工作台 ${I("right")}</a></div>
+      <div class="wb-teaser-k"><div><b>${s.n}</b><span>在管患者（演示）</span></div><div><b>${s.standardRate}</b><span>规范管理率</span></div><div><b>${s.followRate}</b><span>随访完成率</span></div><div><b>${s.rehab} / 10</b><span>肺康复 4 周入组</span></div></div></section>`;
   }
   function shelf(role) {
     const stage = $("#stage"); if (!AGENTS.length) return;

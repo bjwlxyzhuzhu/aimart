@@ -1,6 +1,6 @@
 {
   "name": "huxi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "呼吸科智能体超市：先脱敏 · 再问AI · 医护核对",
   "main": "server.js",
