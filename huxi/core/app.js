@@ -81,6 +81,7 @@ function createApp(P) {
   }
   setInterval(() => { const now = Date.now(); for (const [k, v] of HITS) if (!v.some(t => now - t < 3600e3)) HITS.delete(k); }, 600e3).unref();
 
+  llm.setShared(P.llm || null);
   const ctx = { id: P.id, name: P.name, agents, clientIp, limited, store, llm, gate, stats, admin, contentDefault: P.content || {}, publicDir: PUBLIC_DIR, auth: P.auth || null };
 
   app.get("/api/health", (req, res) => res.json({ ok: true, platform: P.id, name: P.name, version: P.version, core: CORE_VERSION, llm: llm.configured(), model: llm.configured() ? llm.effective().model : "", time: new Date().toISOString() }));

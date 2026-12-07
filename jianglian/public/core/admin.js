@@ -89,20 +89,35 @@
   /* ---------- 模型配置 ---------- */
   async function llmTab(p) {
     const c = await api("api/admin/config");
-    p.innerHTML = `<h1>模型配置</h1>
-      <div class="notice">环境变量 LLM_PROVIDER / LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 是默认值；这里保存的设置会覆盖它们，存放在数据目录 config.json。Key 只显示后 4 位。</div>
-      <form class="card card-b" id="cf" style="display:grid;gap:14px;max-width:640px">
-        <label class="field"><span>服务商</span><select class="select" name="provider">${Object.entries(c.providers).map(([k, v]) => `<option value="${k}" ${k === c.provider ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
-        <label class="field"><span>接口地址（Base URL）</span><input class="input" name="baseUrl" value="${esc(c.baseUrl)}" placeholder="https://.../v1"></label>
-        <label class="field"><span>模型名</span><input class="input" name="model" value="${esc(c.model)}"></label>
-        <label class="field"><span>API Key ${c.hasKey ? `<span class="badge green">已设置 ${esc(c.apiKeyMasked)} · 来自${esc(c.keySource)}</span>` : `<span class="badge yellow">未设置</span>`}</span><input class="input" name="apiKey" type="password" autocomplete="off" placeholder="留空表示不修改"></label>
-        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri">保存</button><button type="button" class="btn ghost" id="ct">测试连接</button>${c.overridden ? `<button type="button" class="btn ghost" id="cr">恢复为环境变量</button>` : ""}</div>
-        <p class="small" id="cmsg"></p></form>`;
-    const f = $("#cf");
-    f.provider.addEventListener("change", () => { const v = c.providers[f.provider.value]; if (v && v.baseUrl) { f.baseUrl.value = v.baseUrl; if (v.model) f.model.value = v.model; } });
-    f.addEventListener("submit", async e => { e.preventDefault(); await api("api/admin/config", { method: "PUT", body: { provider: f.provider.value, baseUrl: f.baseUrl.value, model: f.model.value, apiKey: f.apiKey.value } }); toast("已保存"); llmTab(p); });
-    $("#ct").addEventListener("click", async () => { const m = $("#cmsg"); m.textContent = "测试中…"; try { const r = await api("api/admin/config/test", { body: {} }); m.style.color = "var(--green)"; m.textContent = `连接成功 · ${r.model} · ${r.ms} ms`; } catch (x) { m.style.color = "var(--red)"; m.textContent = x.message; } });
-    const cr = $("#cr"); if (cr) cr.addEventListener("click", async () => { await api("api/admin/config", { method: "PUT", body: { reset: true } }); toast("已恢复"); llmTab(p); });
+    if (c.shared) {
+      p.innerHTML = `<h1>模型配置</h1>
+        <div class="notice">模型通道是全局统一设置：金融、医疗、海关、匠链四个后台的所有智能体共用同一个通道、Key 和模型，请到总后台修改。</div>
+        <div class="card card-b" style="display:grid;gap:10px;max-width:640px">
+          <div>通道：<b>${esc(c.providerLabel)}</b></div><div>接口地址：<code>${esc(c.baseUrl || "未设置")}</code></div><div>模型：<b>${esc(c.model)}</b></div>
+          <div>API Key：${c.hasKey ? `<span class="badge green">已设置 ${esc(c.apiKeyMasked)}</span>` : `<span class="badge yellow">未设置</span>`}</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="/admin">去总后台修改</a><button type="button" class="btn ghost" id="ct">测试连接</button></div>
+          <p class="small" id="cmsg"></p></div>`;
+    } else {
+      p.innerHTML = `<h1>模型配置</h1>
+        <div class="notice">所有智能体共用这里的设置。环境变量 LLM_PROVIDER / LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 是默认值；这里保存的设置会覆盖它们，存放在数据目录 config.json。Key 只显示后 4 位。</div>
+        <form class="card card-b" id="cf" style="display:grid;gap:14px;max-width:640px">
+          <label class="field"><span>服务商</span><select class="select" name="provider">${Object.entries(c.providers).map(([k, v]) => `<option value="${k}" ${k === c.provider ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
+          <label class="field"><span>接口地址（Base URL）</span><input class="input" name="baseUrl" value="${esc(c.baseUrl)}" placeholder="https://.../v1"></label>
+          <label class="field"><span>API Key ${c.hasKey ? `<span class="badge green">已设置 ${esc(c.apiKeyMasked)} · 来自${esc(c.keySource)}</span>` : `<span class="badge yellow">未设置</span>`}</span><input class="input" name="apiKey" type="password" autocomplete="off" placeholder="留空表示不修改"></label>
+          <label class="field"><span>模型名 <button type="button" class="btn ghost sm" id="cm">拉取模型列表</button></span><input class="input" name="model" value="${esc(c.model)}" list="cmlist" autocomplete="off"><datalist id="cmlist"></datalist></label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri">保存</button><button type="button" class="btn ghost" id="ct">测试连接</button>${c.overridden ? `<button type="button" class="btn ghost" id="cr">恢复为环境变量</button>` : ""}</div>
+          <p class="small" id="cmsg"></p></form>`;
+      const f = $("#cf");
+      f.provider.addEventListener("change", () => { const v = c.providers[f.provider.value]; if (v && v.baseUrl) { f.baseUrl.value = v.baseUrl; if (v.model) f.model.value = v.model; } });
+      f.addEventListener("submit", async e => { e.preventDefault(); await api("api/admin/config", { method: "PUT", body: { provider: f.provider.value, baseUrl: f.baseUrl.value, model: f.model.value, apiKey: f.apiKey.value } }); toast("已保存"); llmTab(p); });
+      $("#cm").addEventListener("click", async () => {
+        const m = $("#cmsg"); m.style.color = ""; m.textContent = "正在拉取模型…";
+        try { const r = await api("api/admin/config/models", { body: { baseUrl: f.baseUrl.value, apiKey: f.apiKey.value } }); $("#cmlist").innerHTML = r.models.map(x => `<option value="${esc(x)}">`).join(""); m.style.color = "var(--green)"; m.textContent = `已拉取 ${r.models.length} 个模型，点模型名输入框可选择`; }
+        catch (x) { m.style.color = "var(--red)"; m.textContent = x.message; }
+      });
+      const cr = $("#cr"); if (cr) cr.addEventListener("click", async () => { await api("api/admin/config", { method: "PUT", body: { reset: true } }); toast("已恢复"); llmTab(p); });
+    }
+    $("#ct").addEventListener("click", async () => { const m = $("#cmsg"); m.style.color = ""; m.textContent = "测试中…"; try { const r = await api("api/admin/config/test", { body: {} }); m.style.color = "var(--green)"; m.textContent = `连接成功 · ${r.model} · ${r.ms} ms`; } catch (x) { m.style.color = "var(--red)"; m.textContent = x.message; } });
   }
 
   /* ---------- 货架 ---------- */

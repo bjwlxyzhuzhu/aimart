@@ -101,7 +101,12 @@ function mount(app, ctx) {
   });
 
   app.get("/api/admin/config", requireAdmin, (req, res) => res.json(llm.view()));
-  app.put("/api/admin/config", requireAdmin, (req, res) => res.json(llm.update(req.body || {})));
+  app.put("/api/admin/config", requireAdmin, (req, res) => { try { res.json(llm.update(req.body || {})); } catch (e) { res.status(409).json({ error: e.message, code: e.code || "BAD_CONFIG" }); } });
+  app.post("/api/admin/config/models", requireAdmin, async (req, res) => {
+    const b = req.body || {};
+    try { res.json({ models: await llm.listModels(llm.shared() ? "" : b.baseUrl, llm.shared() ? "" : b.apiKey) }); }
+    catch (e) { res.status(e.code === "NO_LLM" ? 400 : 502).json({ error: e.code === "NO_LLM" ? e.message : "拉取失败：" + e.message, code: e.code || "LLM_FAIL" }); }
+  });
   app.post("/api/admin/config/test", requireAdmin, async (req, res) => {
     try { res.json(await llm.test()); } catch (e) { res.status(502).json({ ok: false, error: e.code === "NO_LLM" ? "还没有配置模型 Key" : "连接失败：" + e.message, code: e.code || "LLM_FAIL" }); }
   });

@@ -43,7 +43,7 @@
 | `haiguan/` | 关员智能体超市 | https://aimart.app.tokenone.work/haiguan/ （管理端 `/haiguan/admin`） | `/data/haiguan` |
 | `jianglian/` | 匠链 Web | https://aimart.app.tokenone.work/jianglian/ （管理端 `/jianglian/admin`） | `/data/jianglian` |
 
-三个平台的完整代码都在各自子文件夹里，随 aimart 主镜像一起打包，由 `server.js` 挂到对应子路径，不需要单独的容器、端口或域名。四个后台（`/admin`、`/huxi/admin`、`/haiguan/admin`、`/jianglian/admin`）共用一个管理员密码和登录状态，登录任一后台即可直接进入其余三个，侧栏/顶栏可互相切换；密码在任一后台的“管理员密码”处修改，四处同时生效（初始密码取 `ADMIN_PASSWORD`，不设置则随机生成到 `/data/admin-initial-password.txt`）。模型通道取 `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`，也可在各平台管理端单独配置。
+三个平台的完整代码都在各自子文件夹里，随 aimart 主镜像一起打包，由 `server.js` 挂到对应子路径，不需要单独的容器、端口或域名。四个后台（`/admin`、`/huxi/admin`、`/haiguan/admin`、`/jianglian/admin`）共用一个管理员密码和登录状态，登录任一后台即可直接进入其余三个，侧栏/顶栏可互相切换；密码在任一后台的“管理员密码”处修改，四处同时生效（初始密码取 `ADMIN_PASSWORD`，不设置则随机生成到 `/data/admin-initial-password.txt`）。挂在 aimart 下时，三个平台的模型通道统一取总后台 `/admin` 的设置（各平台管理端的“模型配置”只读显示并可测试连接）；单独运行某个平台时才用它自己的 `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` 或管理端设置。
 
 前端资源一律用相对路径，所以每个子文件夹仍可单独运行（`cd huxi && node server.js`）。
 
@@ -84,5 +84,7 @@ Portainer：Stacks → Add stack，粘贴 `docker-compose.portainer.yml`，再�
 
 - **TokenOne 中转站**：接口地址 `https://token.agentone.work`（自动补 `/v1`），可直接粘贴 `newapi_channel_conn` 连接串
 - **DeepSeek 官方**：接口地址 `https://api.deepseek.com`
+
+填好接口地址和 API Key 后点“拉取模型”，从通道的 `/models` 获取当前可用模型，下拉选择后“保存并启用”。这是**全局统一设置**：金融、医疗、海关、匠链四个平台的所有智能体都用当前启用的通道、Key 和模型。
 
 API Key 默认留空，在后台填写后保存在服务器 `/data/config.json`，页面和接口都不会返回完整 Key。

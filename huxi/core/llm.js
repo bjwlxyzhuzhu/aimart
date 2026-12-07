@@ -1,5 +1,6 @@
-/* core v1.0.0 · 大模型通道（OpenAI 兼容 /chat/completions）
- * 环境变量给默认值，管理端可覆盖并写入 /data/config.json；Key 只在服务端，回显只露后 4 位 */
+/* core v1.1.0 · 大模型通道（OpenAI 兼容 /chat/completions）
+ * 环境变量给默认值，管理端可覆盖并写入 /data/config.json；Key 只在服务端，回显只露后 4 位
+ * 挂在 aimart 下时由 setShared() 接入总后台的全局设置：所有平台、所有智能体共用一套通道 */
 "use strict";
 const store = require("./store");
 
@@ -14,7 +15,15 @@ function env() {
   return { provider: PROVIDERS[p] ? p : "custom", baseUrl: process.env.LLM_BASE_URL || "", apiKey: process.env.LLM_API_KEY || "", model: process.env.LLM_MODEL || "" };
 }
 
+let SHARED = null;            // aimart 提供：{ get() -> {provider,label,baseUrl,apiKey,model} }
+function setShared(x) { SHARED = x && typeof x.get === "function" ? x : null; }
+const shared = () => !!SHARED;
+
 function effective() {
+  if (SHARED) {
+    const g = SHARED.get() || {};
+    return { provider: g.provider || "custom", label: g.label || "", baseUrl: String(g.baseUrl || "").replace(/\/+$/, ""), apiKey: g.apiKey || "", model: g.model || "deepseek-chat", source: { key: g.apiKey ? "总后台" : "未配置" } };
+  }
   const e = env(), o = store.read("config.json", {}).llm || {};
   const provider = PROVIDERS[o.provider] ? o.provider : e.provider;
   const d = PROVIDERS[provider];
@@ -32,11 +41,13 @@ function configured() { const c = effective(); return !!(c.apiKey && c.baseUrl);
 
 function view() {
   const c = effective(), o = store.read("config.json", {}).llm || {};
-  return { provider: c.provider, baseUrl: c.baseUrl, model: c.model, apiKeyMasked: mask(c.apiKey), hasKey: !!c.apiKey, keySource: c.source.key, overridden: !!(o.provider || o.baseUrl || o.apiKey || o.model), providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, { label: v.label, baseUrl: v.baseUrl, model: v.model }])) };
+  if (SHARED) return { shared: true, provider: c.provider, providerLabel: c.label || (PROVIDERS[c.provider] || {}).label || c.provider, baseUrl: c.baseUrl, model: c.model, apiKeyMasked: mask(c.apiKey), hasKey: !!c.apiKey, keySource: c.source.key };
+  return { shared: false, provider: c.provider, baseUrl: c.baseUrl, model: c.model, apiKeyMasked: mask(c.apiKey), hasKey: !!c.apiKey, keySource: c.source.key, overridden: !!(o.provider || o.baseUrl || o.apiKey || o.model), providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, { label: v.label, baseUrl: v.baseUrl, model: v.model }])) };
 }
 
 /** 管理端覆盖；apiKey 传空串表示保留原值，传 null 表示清除覆盖 */
 function update(b) {
+  if (SHARED) { const e = new Error("模型通道由总后台统一设置，请到 /admin 修改"); e.code = "SHARED_LLM"; throw e; }
   const cfg = store.read("config.json", {}); const o = cfg.llm || {};
   if (b.reset) { delete cfg.llm; store.write("config.json", cfg); return view(); }
   if (b.provider && PROVIDERS[b.provider]) o.provider = b.provider;
@@ -76,10 +87,21 @@ function parseJSON(t) {
 
 async function chatJSON(messages, opts) { return parseJSON(await chat(messages, opts)); }
 
+/** 拉取通道可用模型（OpenAI 兼容 GET /models）；可传入尚未保存的地址和 Key，缺省用当前设置 */
+async function listModels(baseUrl, apiKey) {
+  const c = effective(); const b = String(baseUrl || c.baseUrl || "").trim().replace(/\/+$/, ""), k = String(apiKey || "").trim() || c.apiKey;
+  if (!b || !k) { const e = new Error("请先填写接口地址和 API Key"); e.code = "NO_LLM"; throw e; }
+  const r = await fetch(b + "/models", { signal: AbortSignal.timeout(20000), headers: { Authorization: "Bearer " + k } });
+  if (!r.ok) { const e = new Error("模型列表返回 " + r.status); e.code = "LLM_HTTP_" + r.status; throw e; }
+  const j = await r.json().catch(() => ({}));
+  const ids = (Array.isArray(j.data) ? j.data : Array.isArray(j) ? j : []).map(m => String((m && (m.id || m.name)) || m || "")).filter(Boolean);
+  return [...new Set(ids)].sort();
+}
+
 async function test() {
   const t0 = Date.now();
   const reply = await chat([{ role: "user", content: "只回复：连接正常" }], { timeout: 20000, maxTokens: 20, json: false });
   return { ok: true, ms: Date.now() - t0, reply: reply.slice(0, 40), model: effective().model };
 }
 
-module.exports = { PROVIDERS, effective, configured, view, update, chat, chatFull, addUsage, chatJSON, parseJSON, test, mask, VERSION: "1.0.0" };
+module.exports = { PROVIDERS, setShared, shared, listModels, effective, configured, view, update, chat, chatFull, addUsage, chatJSON, parseJSON, test, mask, VERSION: "1.1.0" };

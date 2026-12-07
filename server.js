@@ -62,6 +62,11 @@ const AUTH = {
   ]
 };
 
+// 全局模型通道：三个行业平台的智能体都从这里取，和金融后台同一套设置（config 在下方加载，取值时才读）
+const SHARED_LLM = {
+  get() { const p = active(); return { provider: config.provider, label: PROVIDERS[config.provider].label, baseUrl: apiBase(config.provider, p.baseUrl), apiKey: p.apiKey, model: p.model }; }
+};
+
 const PLATFORMS = [];
 for (const id of ["huxi", "haiguan", "jianglian"]) {
   const dir = path.join(ROOT, id);
@@ -71,7 +76,7 @@ for (const id of ["huxi", "haiguan", "jianglian"]) {
   try {
     const P = require(path.join(dir, "server.js"));
     const { createApp } = require(path.join(dir, "core", "app.js"));
-    PLATFORMS.push({ id, base: "/" + id, app: createApp(Object.assign({}, P, { auth: AUTH })) });
+    PLATFORMS.push({ id, base: "/" + id, app: createApp(Object.assign({}, P, { auth: AUTH, llm: SHARED_LLM })) });
   } catch (e) { console.error(`[aimart] 平台 ${id} 加载失败：`, e.message); }
   finally { if (keep === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = keep; }
 }
@@ -280,6 +285,21 @@ async function admin(req, res, url) {
       if (!r.ok) return sendJSON(res, 502, { error: `连接失败（${r.status}）：${(j.error && (j.error.message || j.error)) || "请检查地址、模型名和 Key"}` });
       return sendJSON(res, 200, { ok: true, reply: (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "" });
     } catch (e) { return sendJSON(res, 502, { error: "连接失败：" + e.message }); }
+  }
+  if (route === "POST /api/admin/models") {
+    const b = await readBody(req, 20e3);
+    const prov = PROVIDERS[b.provider] ? b.provider : config.provider; const p = config.profiles[prov];
+    const conn = parseConn(b.conn || b.connection);
+    const baseUrl = (conn && conn.baseUrl) || String(b.baseUrl || "").trim() || p.baseUrl;
+    const apiKey = (conn && conn.apiKey) || String(b.apiKey || "").trim() || p.apiKey;
+    if (!baseUrl || !apiKey) return sendJSON(res, 400, { error: "请先填写接口地址和 API Key" });
+    try {
+      const r = await fetch(apiBase(prov, baseUrl) + "/models", { headers: { Authorization: "Bearer " + apiKey }, signal: AbortSignal.timeout(20000) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return sendJSON(res, 502, { error: `拉取失败（${r.status}）：${(j.error && (j.error.message || j.error)) || "请检查地址和 Key"}` });
+      const ids = [...new Set((Array.isArray(j.data) ? j.data : []).map(m => String((m && m.id) || "")).filter(Boolean))].sort();
+      return sendJSON(res, 200, { models: ids });
+    } catch (e) { return sendJSON(res, 502, { error: "拉取失败：" + e.message }); }
   }
   if (route === "POST /api/admin/password") {
     const b = await readBody(req, 4e3);

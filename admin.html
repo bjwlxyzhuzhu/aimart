@@ -30,11 +30,12 @@ button.primary{background:var(--green);border-color:var(--green);color:#fff}
     <div id="loginMsg"></div></section>
 
   <section id="cfg" hidden><h2>大模型接入</h2>
+    <p class="small" style="margin:0">全局统一设置：金融、医疗、海关、匠链四个平台的<b>所有智能体</b>都用这里启用的通道、Key 和模型。</p>
     <label>通道<select id="provider"><option value="tokenone">TokenOne 中转站</option><option value="deepseek">DeepSeek 官方</option></select></label>
     <label>连接串（可选，粘贴 TokenOne 的 newapi_channel_conn JSON，自动填入地址和 Key）<textarea id="conn" placeholder='{"_type":"newapi_channel_conn","key":"sk-…","url":"https://token.agentone.work"}'></textarea></label>
     <label>接口地址<input type="text" id="baseUrl"></label>
     <label>API Key（留空表示不修改；当前：<span id="keyNow">未设置</span>）<input type="password" id="apiKey" autocomplete="off" placeholder="sk-…"></label>
-    <label>模型名称<input type="text" id="model" placeholder="deepseek-chat"></label>
+    <label>模型名称（填好地址和 Key 后可点“拉取模型”，从通道获取最新可用模型）<span class="row" style="margin:0"><select id="modelSel" hidden></select><input type="text" id="model" placeholder="deepseek-chat" list="modelList" autocomplete="off"><datalist id="modelList"></datalist><button type="button" id="modelsBtn">拉取模型</button></span></label>
     <label>每日调用上限<input type="number" id="daily" min="1"></label>
     <div class="row"><button class="primary" type="button" id="saveBtn">保存并启用</button><button type="button" id="testBtn">测试连接</button><button type="button" id="clearBtn">清除该通道 Key</button></div>
     <div id="cfgMsg"></div></section>
@@ -51,12 +52,13 @@ const $ = s => document.querySelector(s);
 let data = null;
 const show = (el, ok, t) => { el.className = "msg " + (ok ? "ok" : "bad"); el.textContent = t; };
 async function api(url, opt = {}) { const r = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, opt)); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "请求失败"); return j; }
-function fill() { const p = data.providers[$("#provider").value]; $("#baseUrl").value = p.baseUrl; $("#model").value = p.model; $("#keyNow").textContent = p.hasKey ? p.key : "未设置"; $("#apiKey").value = ""; }
+function fill() { $("#modelList").innerHTML = ""; $("#modelSel").hidden = true; const p = data.providers[$("#provider").value]; $("#baseUrl").value = p.baseUrl; $("#model").value = p.model; $("#keyNow").textContent = p.hasKey ? p.key : "未设置"; $("#apiKey").value = ""; }
 async function loadCfg() { data = await api("api/admin/config"); $("#login").hidden = true; $("#cfg").hidden = false; $("#pwd").hidden = false; $("#provider").value = data.provider; $("#daily").value = data.dailyLimit; fill(); }
 $("#provider").onchange = fill;
 $("#loginBtn").onclick = async () => { try { await api("api/admin/login", { method: "POST", body: JSON.stringify({ password: $("#pw").value }) }); await loadCfg(); } catch (e) { show($("#loginMsg"), false, e.message); } };
 $("#pw").onkeydown = e => { if (e.key === "Enter") $("#loginBtn").click(); };
 $("#saveBtn").onclick = async () => { try { await api("api/admin/config", { method: "PUT", body: JSON.stringify({ provider: $("#provider").value, connection: $("#conn").value, baseUrl: $("#baseUrl").value, apiKey: $("#apiKey").value, model: $("#model").value, dailyLimit: $("#daily").value }) }); $("#conn").value = ""; await loadCfg(); show($("#cfgMsg"), true, "已保存并启用"); } catch (e) { show($("#cfgMsg"), false, e.message); } };
+$("#modelsBtn").onclick = async () => { show($("#cfgMsg"), true, "正在拉取模型…"); try { const j = await api("api/admin/models", { method: "POST", body: JSON.stringify({ provider: $("#provider").value, connection: $("#conn").value, baseUrl: $("#baseUrl").value, apiKey: $("#apiKey").value }) }); const cur = $("#model").value; $("#modelList").innerHTML = j.models.map(m => `<option value="${m.replace(/"/g, "&quot;")}">`).join(""); const sel = $("#modelSel"); sel.innerHTML = j.models.map(m => { const o = document.createElement("option"); o.value = o.textContent = m; if (m === cur) o.selected = true; return o.outerHTML; }).join(""); sel.hidden = !j.models.length; sel.onchange = () => { $("#model").value = sel.value; }; show($("#cfgMsg"), true, `已拉取 ${j.models.length} 个模型，从下拉框选一个，再点“保存并启用”`); } catch (e) { show($("#cfgMsg"), false, e.message); } };
 $("#testBtn").onclick = async () => { show($("#cfgMsg"), true, "正在测试…"); try { const j = await api("api/admin/test", { method: "POST" }); show($("#cfgMsg"), true, "连接成功：" + (j.reply || "")); } catch (e) { show($("#cfgMsg"), false, e.message); } };
 $("#clearBtn").onclick = async () => { try { await api("api/admin/config", { method: "PUT", body: JSON.stringify({ provider: $("#provider").value, clearKey: true }) }); await loadCfg(); show($("#cfgMsg"), true, "已清除该通道的 Key"); } catch (e) { show($("#cfgMsg"), false, e.message); } };
 $("#pwdBtn").onclick = async () => { if ($("#new").value !== $("#new2").value) return show($("#pwdMsg"), false, "两次输入的新密码不一致"); try { await api("api/admin/password", { method: "POST", body: JSON.stringify({ old: $("#old").value, new: $("#new").value }) }); $("#old").value = $("#new").value = $("#new2").value = ""; show($("#pwdMsg"), true, "密码已修改，四个后台同时生效"); } catch (e) { show($("#pwdMsg"), false, e.message); } };
